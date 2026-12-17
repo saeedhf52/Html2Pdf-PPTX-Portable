@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نمونه ارائه ۳ اسلایدی | Html2Pdf & PPTX Portable</title>
+<style>
+  :root { --navy:#102b3a; --teal:#1d7880; --gold:#c69a50; --paper:#f7f7f3; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; width:100%; height:100%; font-family:Tahoma,Arial,sans-serif; background:#dfe7e7; }
+  #presentation { width:100vw; height:100vh; display:grid; place-items:center; padding:24px; }
+  .slide { display:none; width:min(100%, calc((100vh - 48px)*16/9)); height:min(100%, calc((100vw - 48px)*9/16)); background:var(--paper); border-radius:16px; padding:48px 64px 80px; position:relative; }
+  .slide.active { display:block; }
+  .slide::before { content:""; position:absolute; top:0; right:0; width:8px; height:100%; background:linear-gradient(var(--gold), var(--teal)); }
+  .cover { background:linear-gradient(120deg,#102b3a,#1b5961); color:#fff; }
+  h1,h2 { color:var(--navy); margin-top:0; }
+  .cover h1 { color:#fff; font-size:48px; }
+  .takeaway { position:absolute; right:64px; left:64px; bottom:28px; padding:12px 16px; border-right:4px solid var(--gold); background:#edf2ef; border-radius:8px; color:#234; }
+  .cover .takeaway { background:rgba(255,255,255,.12); color:#fff; }
+  .controls { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); }
+</style>
+</head>
+<body>
+<main id="presentation">
+  <section class="slide cover active">
+    <h1>نمونه ارائه وب‌مبنا</h1>
+    <p>تبدیل دقیق HTML به PDF و پاورپوینت بدون نیاز به فونت یا ابزار سنگین</p>
+    <div class="takeaway"><strong>ایده محوری:</strong> خروجی دقیق ۱:۱ برای ارائه و خروجی لایه‌باز برای ویرایش.</div>
+  </section>
+  <section class="slide" hidden>
+    <h2>ویژگی‌های کلیدی</h2>
+    <ul>
+      <li>رندر با موتور Chromium نصب‌شده روی ویندوز (Chrome یا Edge)</li>
+      <li>پشتیبانی کامل از زبان فارسی (RTL) و فونت‌های وب</li>
+      <li>خروجی برداری PDF و هر دو حالت PPTX</li>
+    </ul>
+    <div class="takeaway"><strong>نتیجه:</strong> هر اسلاید دقیقاً در یک صفحه ذخیره می‌شود.</div>
+  </section>
+  <section class="slide" hidden>
+    <h2>منابع و لینک‌ها</h2>
+    <p>برای مشاهده کد منبع به <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable">مخزن گیت‌هاب</a> مراجعه کنید.</p>
+    <div class="takeaway"><strong>جمع‌بندی:</strong> آماده برای انتشار و استفاده سریع.</div>
+  </section>
+</main>
+<div class="controls">
+  <button id="prev" type="button">قبلی</button>
+  <button id="next" type="button">بعدی</button>
+</div>
+<script>
+(()=>{
+  const slides=[...document.querySelectorAll('.slide')]; let cur=0;
+  const show=i=>{ cur=Math.max(0,Math.min(slides.length-1,i)); slides.forEach((s,k)=>{ s.classList.toggle('active',k===cur); s.hidden=k!==cur; }); };
+  document.getElementById('prev').onclick=()=>show(cur-1);
+  document.getElementById('next').onclick=()=>show(cur+1);
+})();
+</script>
+</body>
+</html>

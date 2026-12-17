@@ -1,0 +1,55 @@
+name: CI & Windows Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Test CLI conversion with Edge
+        run: |
+          python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_slides.pdf --cli
+          python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_exact.pptx --format pptx-exact --cli
+          python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_edit.pptx --format pptx-editable --cli
+          python src/html2pdf_pptx/app.py examples/sample_article.html -o out_doc.pdf --cli
+
+      - name: Build portable Html2Pdf.exe
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Upload Html2Pdf.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Html2Pdf-Windows-x64
+          path: dist/Html2Pdf.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Html2Pdf.exe
+          generate_release_notes: true
