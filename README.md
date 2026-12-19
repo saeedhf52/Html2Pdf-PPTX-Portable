@@ -11,27 +11,28 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-C69A50?style=flat-square)](LICENSE)
 [![CI & Release](https://img.shields.io/github/actions/workflow/status/saeedhf52/Html2Pdf-PPTX-Portable/release.yml?style=flat-square&label=Build)](.github/workflows/release.yml)
 
-[📖 مستندات فارسی (Persian README)](README.fa.md) · [🚀 Quick Start](#-quick-start) · [📊 Export Modes](#-export-modes-comparison) · [⌨️ CLI Reference](#%EF%B8%8F-cli-reference)
+[🇸🇦 العربية (Arabic README)](README.ar.md) · [🇮🇷 فارسی (Persian README)](README.fa.md) · [🚀 Quick Start](#-quick-start) · [📊 Export Modes](#-export-modes-comparison) · [⌨️ CLI Reference](#%EF%B8%8F-cli-reference)
 
 </div>
 
 ---
 
-## ✨ Why Html2Pdf & PPTX Portable?
+## ✨ About & Why Html2Pdf & PPTX Portable?
 
-Most HTML-to-PDF/PPTX tools bundle a ~150 MB Chromium binary or break RTL (Persian/Arabic) typography, CSS grids, web fonts, and interactive `.slide` decks.
+Most HTML-to-PDF/PPTX tools bundle a ~150 MB Chromium binary or break RTL (Arabic/Persian) typography, CSS grids, web fonts, and interactive `.slide` decks.
 
 **Html2Pdf & PPTX Portable** talks directly to the **Chrome or Microsoft Edge** already installed on Windows over the Chrome DevTools Protocol (CDP), producing a **~19.5 MB portable `.exe`** with:
 
 - **Zero Browser Download:** Automatically discovers `chrome.exe`, `msedge.exe`, or `brave.exe`.
+- **Multilingual Interface (English · العربية · فارسی):** Live UI language switching (`EN | FA | AR`) with automatic LTR/RTL layout mirroring and an integrated **About** dialog.
 - **Smart Slide Deck Stepping:** Detects `.slide` presentations, hides navigation chrome (`.controls`, `#progress`, `.keyboard-hint`), and exports each slide cleanly as one 16:9 / 16:10 / 4:3 page.
 - **Document Mode (`@page` CSS aware):** Converts continuous HTML articles into paginated A4 / Letter / A3 vector PDFs.
 - **Dual PowerPoint Modes (`pptx-exact` & `pptx-editable`):** Built on a zero-dependency pure-Python OOXML engine (`pptx_builder.py`).
-- **Full RTL & Web Font Support:** Waits for `document.fonts.ready` and all `<img>` assets before capturing; handles bidirectional Persian/English runs cleanly.
+- **Full RTL & Web Font Support:** Waits for `document.fonts.ready` and all `<img>` assets before capturing; handles bidirectional Arabic/Persian/English runs cleanly.
 - **3 Ways to Run:** Modern Windows GUI, Drag-and-Drop onto `Html2Pdf.exe`, or headless CLI.
 
 <div align="center">
-  <img src="assets/gui_preview.png" alt="Html2Pdf & PPTX Portable GUI" width="680" />
+  <img src="assets/gui_preview_en.png" alt="Html2Pdf & PPTX Portable English GUI" width="680" />
 </div>
 
 ---
@@ -95,6 +96,7 @@ Html2Pdf.exe examples/sample_article.html -o article.pdf --cli
 | `--landscape` | flag | `false` | Landscape orientation for documents |
 | `--scale` | float | `2.0` | DPI scale factor for screenshot / `pptx-exact` |
 | `--browser` | path | Auto-detect | Custom `chrome.exe` or `msedge.exe` path |
+| `--lang` | `en`, `fa`, `ar` | System locale / `en` | UI language (`English`, `فارسی`, `العربية`) |
 | `--cli` | flag | `false` | Headless terminal mode |
 
 ---
@@ -104,12 +106,14 @@ Html2Pdf.exe examples/sample_article.html -o article.pdf --cli
 ```text
 Html2Pdf-PPTX-Portable/
 ├── src/html2pdf_pptx/
-│   ├── app.py            # Modern RTL/DPI-aware Tkinter GUI, Drag-and-Drop & CLI
+│   ├── app.py            # Multilingual (EN/FA/AR) Tkinter GUI, About modal, Drag-and-Drop & CLI
+│   ├── i18n.py           # English, Persian & Arabic translation bundles + OS locale detection
 │   ├── cdp_engine.py     # Headless Chrome/Edge launcher, CDP WebSocket client & DOM extractor
 │   ├── pptx_builder.py   # Zero-dependency pure-Python OOXML (.pptx) generator
 │   ├── version_info.txt  # Windows PE VersionInfo metadata
 │   ├── app.ico           # Hybrid BMP+PNG multi-resolution Windows icon (16..256px)
 │   └── logo_48.png       # Header badge logo
+├── assets/               # Logo, GUI screenshots & 1280x640 OpenGraph social preview
 ├── examples/             # Self-contained slide deck & A4 article samples
 ├── tests/                # Unit tests (no browser required)
 ├── .github/workflows/    # Automated Windows CI + Release .exe builder

@@ -1,18 +1,23 @@
-"""Html2Pdf & PPTX Portable — Modern Windows HTML to PDF & PowerPoint tool."""
+"""Html2Pdf & PPTX Portable — International Windows HTML to PDF & PowerPoint tool (EN/FA/AR)."""
 
 from __future__ import annotations
 
 import argparse
 import ctypes
+import json
 import os
 import pathlib
 import re
 import sys
 import threading
 import tkinter as tk
+import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
 from cdp_engine import ConvertOptions, convert_html, find_browser
+from i18n import LANG_META, STRINGS, detect_default_lang
+
+REPO_URL = "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable"
 
 # Palette aligned with presentation design
 C_NAVY = "#102B3A"
@@ -30,14 +35,36 @@ C_MUTED = "#5E7179"
 C_DROP_BG = "#F6FAFA"
 
 
-def rtl(text: str) -> str:
-    """Wrap mixed Persian/English strings with Unicode RLE/PDF to prevent punctuation inversion."""
-    return f"\u202b{text}\u202c"
+def _config_path() -> pathlib.Path:
+    base = pathlib.Path(os.environ.get("APPDATA", pathlib.Path.home()))
+    return base / "Html2PdfPortable" / "config.json"
+
+
+def _load_saved_lang() -> str:
+    try:
+        cfg = json.loads(_config_path().read_text(encoding="utf-8"))
+        if cfg.get("lang") in STRINGS:
+            return cfg["lang"]
+    except Exception:
+        pass
+    return detect_default_lang()
+
+
+def _save_lang(lang: str) -> None:
+    try:
+        p = _config_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"lang": lang}), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def _resource_path(rel_name: str) -> pathlib.Path:
     base = pathlib.Path(getattr(sys, "_MEIPASS", pathlib.Path(__file__).resolve().parent))
-    return base / rel_name
+    p = base / rel_name
+    if p.is_file():
+        return p
+    return base / "assets" / rel_name
 
 
 def _attach_parent_console() -> None:
@@ -100,15 +127,15 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--landscape", action="store_true", help="Landscape orientation for document PDF mode")
     p.add_argument("--scale", type=float, default=2.0, help="Device scale factor for screenshot / pptx-exact (default: 2.0)")
     p.add_argument("--browser", help="Optional custom path to chrome.exe or msedge.exe")
+    p.add_argument("--lang", choices=["en", "fa", "ar"], default=None, help="UI language (en, fa, ar)")
     p.add_argument("--cli", action="store_true", help="Run strictly in CLI mode without GUI")
     return p
 
 
 class Html2PdfApp:
-    def __init__(self, initial_input: str | None = None, auto_start: bool = False):
+    def __init__(self, initial_input: str | None = None, auto_start: bool = False, lang: str | None = None):
         _enable_dpi_awareness()
         self.root = tk.Tk()
-        self.root.title(rtl("مبدل حرفه‌ای HTML به PDF و پاورپوینت | Html2Pdf"))
         self.root.configure(bg=C_BG)
 
         ico = _resource_path("app.ico")
@@ -118,8 +145,17 @@ class Html2PdfApp:
             except Exception:
                 pass
 
+        self._logo_img = None
+        logo_path = _resource_path("logo_48.png")
+        if logo_path.is_file():
+            try:
+                self._logo_img = tk.PhotoImage(file=str(logo_path))
+            except Exception:
+                pass
+
         self._setup_styles()
 
+        self.lang = lang if lang in STRINGS else _load_saved_lang()
         self.input_var = tk.StringVar()
         self.output_var = tk.StringVar()
         self.format_var = tk.StringVar(value="pdf")
@@ -132,24 +168,25 @@ class Html2PdfApp:
         self.margin_var = tk.StringVar(value="css")
         self.landscape_var = tk.BooleanVar(value=False)
         self.browser_var = tk.StringVar(value="")
-        self.browser_badge_var = tk.StringVar(value="در حال بررسی مرورگر...")
-        self.drop_title_var = tk.StringVar(value="برای انتخاب فایل HTML کلیک کنید")
-        self.drop_sub_var = tk.StringVar(value=rtl("پشتیبانی از ارائه‌های اسلایدی (.slide) و مقالات متنی · Drag & Drop روی فایل EXE"))
-        self.status_var = tk.StringVar(value="آماده برای انتخاب فایل")
+        self.browser_badge_var = tk.StringVar()
+        self.drop_title_var = tk.StringVar()
+        self.drop_sub_var = tk.StringVar()
+        self.status_var = tk.StringVar()
         self.pct_var = tk.StringVar(value="0%")
 
         self._last_output: pathlib.Path | None = None
         self._busy = False
+        self._detected_browser_name: str | None = None
         self._format_cards: dict[str, dict] = {}
         self._pdf_only_widgets: list[tk.Widget] = []
         self._doc_only_widgets: list[tk.Widget] = []
         self._rtl_controls: list[tuple[tk.Widget, tk.Widget, callable]] = []
+        self._trace_ids: list[tuple[tk.Variable, str]] = []
 
-        self._build_ui()
-        self._detect_browser_status()
         self.format_var.trace_add("write", lambda *_: self._on_format_changed())
-        self._on_format_changed()
 
+        self._rebuild_ui()
+        self._detect_browser_status()
         self._fit_window()
 
         if initial_input:
@@ -157,6 +194,24 @@ class Html2PdfApp:
             self._set_input_file(p)
             if auto_start and p.is_file():
                 self.root.after(180, self._start_convert)
+
+    def _is_rtl(self) -> bool:
+        return bool(LANG_META[self.lang]["rtl"])
+
+    def _font_family(self) -> str:
+        return str(LANG_META[self.lang]["font"])
+
+    def _t(self, key: str, **kwargs) -> str:
+        raw = STRINGS.get(self.lang, STRINGS["en"]).get(key, key)
+        if kwargs:
+            raw = raw.format(**kwargs)
+        if self._is_rtl():
+            return f"\u202b{raw}\u202c"
+        return raw
+
+    def _t_raw(self, key: str, **kwargs) -> str:
+        raw = STRINGS.get(self.lang, STRINGS["en"]).get(key, key)
+        return raw.format(**kwargs) if kwargs else raw
 
     def _setup_styles(self) -> None:
         style = ttk.Style(self.root)
@@ -186,10 +241,11 @@ class Html2PdfApp:
         padx: int = 14,
         pady: int = 7,
     ) -> tk.Button:
-        font = ("Tahoma", 9, "bold") if bold else ("Tahoma", 9)
+        ff = self._font_family()
+        font = (ff, 9, "bold") if bold else (ff, 9)
         btn = tk.Button(
             parent,
-            text=rtl(text),
+            text=text,
             command=command,
             bg=bg,
             fg=fg,
@@ -205,49 +261,59 @@ class Html2PdfApp:
         )
         btn.bind("<Enter>", lambda _e: btn.cget("state") == "normal" and btn.configure(bg=hover_bg))
         btn.bind("<Leave>", lambda _e: btn.cget("state") == "normal" and btn.configure(bg=bg))
-        btn._orig_bg = bg  # type: ignore[attr-defined]
         return btn
 
-    def _make_rtl_radio(self, parent: tk.Widget, text: str, var: tk.StringVar, value: str) -> tuple[tk.Frame, tk.Label, tk.Label]:
+    def _make_opt_radio(self, parent: tk.Widget, text: str, var: tk.StringVar, value: str) -> tk.Frame:
+        is_rtl = self._is_rtl()
+        ff = self._font_family()
+        ind_side = "right" if is_rtl else "left"
+        txt_anchor = "e" if is_rtl else "w"
+
         row = tk.Frame(parent, bg=C_CARD, cursor="hand2", pady=2)
         row.pack(fill="x")
         ind = tk.Label(row, text="○", bg=C_CARD, fg=C_TEAL, font=("Segoe UI Symbol", 11), width=2, anchor="center", cursor="hand2")
-        ind.pack(side="right")
-        lbl = tk.Label(row, text=rtl(text), bg=C_CARD, fg=C_INK, font=("Tahoma", 8), anchor="e", cursor="hand2")
-        lbl.pack(side="right", fill="x", expand=True)
+        ind.pack(side=ind_side)
+        lbl = tk.Label(row, text=text, bg=C_CARD, fg=C_INK, font=(ff, 8), anchor=txt_anchor, cursor="hand2")
+        lbl.pack(side=ind_side, fill="x", expand=True)
 
         def refresh(*_):
-            if row._disabled:  # type: ignore[attr-defined]
+            if getattr(row, "_disabled", False):
                 ind.configure(text="●" if var.get() == value else "○", fg="#B4C2C7")
                 lbl.configure(fg="#9BAAB0")
             else:
                 sel = var.get() == value
                 ind.configure(text="●" if sel else "○", fg=C_TEAL if sel else "#8EA0A7")
-                lbl.configure(fg=C_NAVY if sel else C_INK, font=("Tahoma", 8, "bold") if sel else ("Tahoma", 8))
+                lbl.configure(fg=C_NAVY if sel else C_INK, font=(ff, 8, "bold") if sel else (ff, 8))
 
         def on_click(_e=None):
-            if not row._disabled:  # type: ignore[attr-defined]
+            if not getattr(row, "_disabled", False):
                 var.set(value)
 
         row._disabled = False  # type: ignore[attr-defined]
-        var.trace_add("write", refresh)
+        tid = var.trace_add("write", refresh)
+        self._trace_ids.append((var, tid))
         refresh()
         for w in (row, ind, lbl):
             w.bind("<Button-1>", on_click)
         self._rtl_controls.append((row, lbl, refresh))
-        return row, ind, lbl
+        return row
 
-    def _make_rtl_check(self, parent: tk.Widget, text: str, var: tk.BooleanVar) -> tuple[tk.Frame, tk.Label, tk.Label]:
+    def _make_opt_check(self, parent: tk.Widget, text: str, var: tk.BooleanVar) -> tk.Frame:
+        is_rtl = self._is_rtl()
+        ff = self._font_family()
+        ind_side = "right" if is_rtl else "left"
+        txt_anchor = "e" if is_rtl else "w"
+
         row = tk.Frame(parent, bg=C_CARD, cursor="hand2", pady=2)
         row.pack(fill="x")
         ind = tk.Label(row, text="☑", bg=C_CARD, fg=C_TEAL, font=("Segoe UI Symbol", 11), width=2, anchor="center", cursor="hand2")
-        ind.pack(side="right")
-        lbl = tk.Label(row, text=rtl(text), bg=C_CARD, fg=C_INK, font=("Tahoma", 8), anchor="e", cursor="hand2")
-        lbl.pack(side="right", fill="x", expand=True)
+        ind.pack(side=ind_side)
+        lbl = tk.Label(row, text=text, bg=C_CARD, fg=C_INK, font=(ff, 8), anchor=txt_anchor, cursor="hand2")
+        lbl.pack(side=ind_side, fill="x", expand=True)
 
         def refresh(*_):
             chk = bool(var.get())
-            if row._disabled:  # type: ignore[attr-defined]
+            if getattr(row, "_disabled", False):
                 ind.configure(text="☑" if chk else "☐", fg="#B4C2C7")
                 lbl.configure(fg="#9BAAB0")
             else:
@@ -255,69 +321,130 @@ class Html2PdfApp:
                 lbl.configure(fg=C_INK)
 
         def on_click(_e=None):
-            if not row._disabled:  # type: ignore[attr-defined]
+            if not getattr(row, "_disabled", False):
                 var.set(not var.get())
 
         row._disabled = False  # type: ignore[attr-defined]
-        var.trace_add("write", refresh)
+        tid = var.trace_add("write", refresh)
+        self._trace_ids.append((var, tid))
         refresh()
         for w in (row, ind, lbl):
             w.bind("<Button-1>", on_click)
         self._rtl_controls.append((row, lbl, refresh))
-        return row, ind, lbl
+        return row
 
-    def _build_ui(self) -> None:
-        # 1. Header Banner (Top)
-        header = tk.Frame(self.root, bg=C_NAVY, padx=20, pady=14)
-        header.pack(side="top", fill="x")
+    def _switch_language(self, new_lang: str) -> None:
+        if new_lang == self.lang or new_lang not in STRINGS or self._busy:
+            return
+        self.lang = new_lang
+        _save_lang(new_lang)
+        self._rebuild_ui()
+        self._refresh_dynamic_texts()
+        self._fit_window()
 
-        gold_line = tk.Frame(self.root, bg=C_GOLD, height=3)
-        gold_line.pack(side="top", fill="x")
-
-        hdr_right = tk.Frame(header, bg=C_NAVY)
-        hdr_right.pack(side="right", fill="y")
-
-        logo_path = _resource_path("logo_48.png")
-        if logo_path.is_file():
+    def _rebuild_ui(self) -> None:
+        # Remove old variable traces before clearing widgets
+        for var, tid in self._trace_ids:
             try:
-                self._logo_img = tk.PhotoImage(file=str(logo_path))
-                tk.Label(hdr_right, image=self._logo_img, bg=C_NAVY, bd=0).pack(side="right", padx=(12, 0))
+                var.trace_remove("write", tid)
             except Exception:
-                self._logo_img = None
+                pass
+        self._trace_ids.clear()
+        self._format_cards.clear()
+        self._pdf_only_widgets.clear()
+        self._doc_only_widgets.clear()
+        self._rtl_controls.clear()
 
-        hdr_text = tk.Frame(hdr_right, bg=C_NAVY)
-        hdr_text.pack(side="right", fill="y")
-        tk.Label(
-            hdr_text,
-            text=rtl("مبدل سریع HTML به PDF و پاورپوینت"),
-            bg=C_NAVY,
-            fg="#FFFFFF",
-            font=("Tahoma", 12, "bold"),
-            anchor="e",
-        ).pack(anchor="e")
-        tk.Label(
-            hdr_text,
-            text=rtl("رندر دقیق اسلایدها و اسناد با موتور Chrome / Edge — بدون افت کیفیت فونت‌های فارسی"),
-            bg=C_NAVY,
-            fg="#BBD0D5",
-            font=("Tahoma", 8),
-            anchor="e",
-        ).pack(anchor="e", pady=(3, 0))
+        for child in self.root.winfo_children():
+            child.destroy()
 
-        hdr_left = tk.Frame(header, bg=C_NAVY)
-        hdr_left.pack(side="left", fill="y")
+        self.root.title(self._t("window_title"))
+        is_rtl = self._is_rtl()
+        ff = self._font_family()
+        primary_side = "right" if is_rtl else "left"
+        secondary_side = "left" if is_rtl else "right"
+        txt_anchor = "e" if is_rtl else "w"
+        txt_justify = "right" if is_rtl else "left"
+
+        # 1. Header Banner (Top)
+        header = tk.Frame(self.root, bg=C_NAVY, padx=18, pady=13)
+        header.pack(side="top", fill="x")
+        tk.Frame(self.root, bg=C_GOLD, height=3).pack(side="top", fill="x")
+
+        hdr_brand = tk.Frame(header, bg=C_NAVY)
+        hdr_brand.pack(side=primary_side, fill="y")
+        if self._logo_img is not None:
+            tk.Label(hdr_brand, image=self._logo_img, bg=C_NAVY, bd=0).pack(
+                side=primary_side, padx=(12 if is_rtl else 0, 0 if is_rtl else 12)
+            )
+        hdr_text = tk.Frame(hdr_brand, bg=C_NAVY)
+        hdr_text.pack(side=primary_side, fill="y")
+        tk.Label(
+            hdr_text, text=self._t("header_title"), bg=C_NAVY, fg="#FFFFFF", font=(ff, 12, "bold"), anchor=txt_anchor
+        ).pack(anchor=txt_anchor)
+        tk.Label(
+            hdr_text, text=self._t("header_sub"), bg=C_NAVY, fg="#BBD0D5", font=(ff, 8), anchor=txt_anchor
+        ).pack(anchor=txt_anchor, pady=(3, 0))
+
+        # Utility side: Language switcher + About button + Browser pill
+        hdr_tools = tk.Frame(header, bg=C_NAVY)
+        hdr_tools.pack(side=secondary_side, fill="y")
+
+        top_pills = tk.Frame(hdr_tools, bg=C_NAVY)
+        top_pills.pack(anchor="w" if is_rtl else "e")
+
+        # About button
+        about_btn = tk.Button(
+            top_pills,
+            text=f"ⓘ {self._t_raw('about_btn')}",
+            command=self._show_about,
+            bg="#1A495A",
+            fg="#F1D7A5",
+            activebackground="#235E73",
+            activeforeground="#FFFFFF",
+            relief="flat",
+            bd=0,
+            cursor="hand2",
+            font=(ff, 8, "bold"),
+            padx=10,
+            pady=3,
+        )
+        about_btn.pack(side="left", padx=(0, 6))
+
+        # Language pills (EN | FA | AR)
+        lang_bar = tk.Frame(top_pills, bg="#0B1E29", padx=2, pady=2)
+        lang_bar.pack(side="left")
+        for code in ("en", "fa", "ar"):
+            active_l = code == self.lang
+            lb = tk.Button(
+                lang_bar,
+                text=LANG_META[code]["short"],
+                command=lambda c=code: self._switch_language(c),
+                bg=C_TEAL if active_l else "#0B1E29",
+                fg="#FFFFFF" if active_l else "#9EB6BE",
+                activebackground=C_TEAL_DARK,
+                activeforeground="#FFFFFF",
+                relief="flat",
+                bd=0,
+                cursor="hand2",
+                font=("Segoe UI", 8, "bold"),
+                padx=7,
+                pady=2,
+            )
+            lb.pack(side="left", padx=1)
+
         self.browser_pill = tk.Label(
-            hdr_left,
+            hdr_tools,
             textvariable=self.browser_badge_var,
             bg=C_NAVY_MID,
             fg="#AEE8D8",
-            font=("Tahoma", 8, "bold"),
+            font=(ff, 8, "bold"),
             padx=10,
-            pady=5,
+            pady=3,
         )
-        self.browser_pill.pack(anchor="w", pady=4)
+        self.browser_pill.pack(anchor="w" if is_rtl else "e", pady=(6, 0))
 
-        # 2. Sticky Footer Action Bar (Packed BEFORE body so buttons are NEVER clipped!)
+        # 2. Sticky Footer Action Bar (Packed BEFORE body)
         footer_wrap = tk.Frame(self.root, bg=C_CARD, highlightbackground=C_BORDER, highlightthickness=1)
         footer_wrap.pack(side="bottom", fill="x")
         footer = tk.Frame(footer_wrap, bg=C_CARD, padx=18, pady=12)
@@ -325,17 +452,21 @@ class Html2PdfApp:
 
         prog_row = tk.Frame(footer, bg=C_CARD)
         prog_row.pack(fill="x", pady=(0, 8))
-        tk.Label(prog_row, textvariable=self.pct_var, bg=C_CARD, fg=C_TEAL, font=("Tahoma", 9, "bold"), width=5, anchor="w").pack(side="left")
+        tk.Label(
+            prog_row, textvariable=self.pct_var, bg=C_CARD, fg=C_TEAL, font=("Segoe UI", 9, "bold"), width=5, anchor="w"
+        ).pack(side=secondary_side)
         self.progress = ttk.Progressbar(prog_row, mode="determinate", maximum=100, style="Teal.Horizontal.TProgressbar")
-        self.progress.pack(side="left", fill="x", expand=True, padx=(4, 10))
-        tk.Label(prog_row, textvariable=self.status_var, bg=C_CARD, fg=C_MUTED, font=("Tahoma", 9), anchor="e").pack(side="right")
+        self.progress.pack(side=secondary_side, fill="x", expand=True, padx=8)
+        tk.Label(prog_row, textvariable=self.status_var, bg=C_CARD, fg=C_MUTED, font=(ff, 9), anchor=txt_anchor).pack(
+            side=primary_side
+        )
 
         btn_row = tk.Frame(footer, bg=C_CARD)
         btn_row.pack(fill="x")
 
         self.convert_btn = self._make_flat_btn(
             btn_row,
-            "شروع تبدیل و ذخیره",
+            self._t("btn_convert"),
             self._start_convert,
             bg=C_TEAL,
             fg="#FFFFFF",
@@ -344,18 +475,23 @@ class Html2PdfApp:
             padx=20,
             pady=9,
         )
-        self.convert_btn.pack(side="right")
+        self.convert_btn.pack(side=primary_side)
 
-        self.open_out_btn = self._make_flat_btn(btn_row, "باز کردن خروجی", self._open_output, padx=14, pady=9)
-        self.open_out_btn.pack(side="right", padx=(0, 8))
-        self.open_out_btn.configure(state="disabled")
+        out_pad = (0, 8) if is_rtl else (8, 0)
+        self.open_out_btn = self._make_flat_btn(btn_row, self._t("btn_open_out"), self._open_output, padx=14, pady=9)
+        self.open_out_btn.pack(side=primary_side, padx=out_pad)
+        if not (self._last_output and self._last_output.is_file()):
+            self.open_out_btn.configure(state="disabled")
 
-        self.open_dir_btn = self._make_flat_btn(btn_row, "باز کردن پوشه", self._open_folder, padx=14, pady=9)
-        self.open_dir_btn.pack(side="right", padx=(0, 8))
-        self.open_dir_btn.configure(state="disabled")
+        self.open_dir_btn = self._make_flat_btn(btn_row, self._t("btn_open_dir"), self._open_folder, padx=14, pady=9)
+        self.open_dir_btn.pack(side=primary_side, padx=out_pad)
+        if not (self._last_output and self._last_output.parent.is_dir()):
+            self.open_dir_btn.configure(state="disabled")
 
-        self.copy_cli_btn = self._make_flat_btn(btn_row, "کپی دستور خط فرمان", self._copy_cli_command, bg=C_GOLD_SOFT, fg="#7A571F", hover_bg="#F3E5CA", padx=12, pady=9)
-        self.copy_cli_btn.pack(side="left")
+        self.copy_cli_btn = self._make_flat_btn(
+            btn_row, self._t("btn_copy_cli"), self._copy_cli_command, bg=C_GOLD_SOFT, fg="#7A571F", hover_bg="#F3E5CA", padx=12, pady=9
+        )
+        self.copy_cli_btn.pack(side=secondary_side)
 
         # 3. Main Content Body
         body = tk.Frame(self.root, bg=C_BG, padx=16, pady=12)
@@ -366,130 +502,144 @@ class Html2PdfApp:
 
         self.drop_zone = tk.Frame(c1, bg=C_DROP_BG, highlightbackground=C_TEAL, highlightthickness=1, padx=14, pady=10, cursor="hand2")
         self.drop_zone.pack(fill="x", pady=(0, 10))
-        self.drop_title_lbl = tk.Label(self.drop_zone, textvariable=self.drop_title_var, bg=C_DROP_BG, fg=C_NAVY, font=("Tahoma", 10, "bold"), cursor="hand2")
+        self.drop_title_lbl = tk.Label(self.drop_zone, textvariable=self.drop_title_var, bg=C_DROP_BG, fg=C_NAVY, font=(ff, 10, "bold"), cursor="hand2")
         self.drop_title_lbl.pack(anchor="center")
-        self.drop_sub_lbl = tk.Label(self.drop_zone, textvariable=self.drop_sub_var, bg=C_DROP_BG, fg=C_MUTED, font=("Tahoma", 8), cursor="hand2")
+        self.drop_sub_lbl = tk.Label(self.drop_zone, textvariable=self.drop_sub_var, bg=C_DROP_BG, fg=C_MUTED, font=(ff, 8), cursor="hand2")
         self.drop_sub_lbl.pack(anchor="center", pady=(2, 0))
         for w in (self.drop_zone, self.drop_title_lbl, self.drop_sub_lbl):
             w.bind("<Button-1>", lambda _e: self._browse_input())
 
-        # Paths grid (pixel-aligned across all 3 rows)
         path_grid = tk.Frame(c1, bg=C_CARD)
         path_grid.pack(fill="x")
         path_grid.columnconfigure(1, weight=1)
 
         rows_spec = [
-            (0, "فایل ورودی", self.input_var, "انتخاب فایل", self._browse_input, C_INK, ("Tahoma", 9, "bold"), ("Segoe UI", 9)),
-            (1, "مسیر خروجی", self.output_var, "تغییر مسیر", self._browse_output, C_INK, ("Tahoma", 9, "bold"), ("Segoe UI", 9)),
-            (2, "موتور رندر", self.browser_var, "انتخاب مرورگر", self._browse_browser, C_MUTED, ("Tahoma", 9), ("Segoe UI", 8)),
+            (0, self._t("lbl_input"), self.input_var, self._t("btn_browse_in"), self._browse_input, C_INK, (ff, 9, "bold"), ("Segoe UI", 9)),
+            (1, self._t("lbl_output"), self.output_var, self._t("btn_browse_out"), self._browse_output, C_INK, (ff, 9, "bold"), ("Segoe UI", 9)),
+            (2, self._t("lbl_browser"), self.browser_var, self._t("btn_browse_br"), self._browse_browser, C_MUTED, (ff, 9), ("Segoe UI", 8)),
         ]
+        lbl_col = 2 if is_rtl else 0
+        btn_col = 0 if is_rtl else 2
+        lbl_pad = (8, 0) if is_rtl else (0, 8)
+        btn_pad = (0, 8) if is_rtl else (8, 0)
+
         for r_i, lbl_txt, var, btn_txt, cmd, lfg, lfont, efont in rows_spec:
             b = self._make_flat_btn(path_grid, btn_txt, cmd, padx=12, pady=5)
-            b.configure(width=12)
-            b.grid(row=r_i, column=0, sticky="ew", padx=(0, 8), pady=3)
+            b.configure(width=13)
+            b.grid(row=r_i, column=btn_col, sticky="ew", padx=btn_pad, pady=3)
             ent = tk.Entry(path_grid, textvariable=var, relief="solid", bd=1, font=efont, fg=C_INK if r_i < 2 else C_MUTED, bg="#FAFCFC")
             ent.grid(row=r_i, column=1, sticky="ew", pady=3, ipady=3)
-            lbl = tk.Label(path_grid, text=rtl(lbl_txt), bg=C_CARD, fg=lfg, font=lfont, width=11, anchor="e")
-            lbl.grid(row=r_i, column=2, sticky="e", padx=(8, 0), pady=3)
+            lbl = tk.Label(path_grid, text=lbl_txt, bg=C_CARD, fg=lfg, font=lfont, width=12, anchor=txt_anchor)
+            lbl.grid(row=r_i, column=lbl_col, sticky=txt_anchor, padx=lbl_pad, pady=3)
 
-        # Card 2: Interactive Output Format Selector Cards
+        # Card 2: Format Cards
         c2 = self._make_card(body, padx=14, pady=10)
-        tk.Label(c2, text=rtl("فرمت و نوع خروجی"), bg=C_CARD, fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e").pack(fill="x", pady=(0, 8))
+        tk.Label(c2, text=self._t("section_format"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 8))
 
         fmt_grid = tk.Frame(c2, bg=C_CARD)
         fmt_grid.pack(fill="x")
         for col in range(3):
             fmt_grid.columnconfigure(col, weight=1, uniform="fmt")
 
+        col_order = (2, 1, 0) if is_rtl else (0, 1, 2)
         specs = [
-            ("pdf", 2, "PDF استاندارد", "خروجی چاپی / برداری با متن قابل انتخاب یا اسکرین‌شات"),
-            ("pptx-exact", 1, "PowerPoint دقیق ۱:۱", "ظاهر ۱۰۰٪ مشابه مرورگر + یادداشت سخنران + لینک فعال"),
-            ("pptx-editable", 0, "PowerPoint لایه‌باز", "اشکال بومی، تصاویر برش‌خورده و متن‌های قابل ویرایش"),
+            ("pdf", col_order[0], self._t("fmt_pdf_title"), self._t("fmt_pdf_desc")),
+            ("pptx-exact", col_order[1], self._t("fmt_pptx_exact_title"), self._t("fmt_pptx_exact_desc")),
+            ("pptx-editable", col_order[2], self._t("fmt_pptx_edit_title"), self._t("fmt_pptx_edit_desc")),
         ]
         for key, col_idx, title_txt, desc_txt in specs:
             card = tk.Frame(fmt_grid, bg="#F8FAFA", highlightbackground=C_BORDER, highlightthickness=1, padx=10, pady=8, cursor="hand2")
             card.grid(row=0, column=col_idx, sticky="nsew", padx=(0 if col_idx == 0 else 5, 0 if col_idx == 2 else 5))
             top_line = tk.Frame(card, bg="#F8FAFA")
             top_line.pack(fill="x")
-            badge = tk.Label(top_line, text="", bg="#F8FAFA", fg=C_TEAL, font=("Tahoma", 9, "bold"), cursor="hand2")
-            badge.pack(side="left")
-            ttl = tk.Label(top_line, text=rtl(title_txt), bg="#F8FAFA", fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e", cursor="hand2")
-            ttl.pack(side="right")
-            dsc = tk.Label(card, text=rtl(desc_txt), bg="#F8FAFA", fg=C_MUTED, font=("Tahoma", 8), justify="right", wraplength=210, anchor="e", cursor="hand2")
+            badge = tk.Label(top_line, text="", bg="#F8FAFA", fg=C_TEAL, font=(ff, 8, "bold"), cursor="hand2")
+            badge.pack(side=secondary_side)
+            ttl = tk.Label(top_line, text=title_txt, bg="#F8FAFA", fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor, cursor="hand2")
+            ttl.pack(side=primary_side)
+            dsc = tk.Label(card, text=desc_txt, bg="#F8FAFA", fg=C_MUTED, font=(ff, 8), justify=txt_justify, wraplength=215, anchor=txt_anchor, cursor="hand2")
             dsc.pack(fill="x", pady=(4, 0))
             self._format_cards[key] = {"frame": card, "top": top_line, "badge": badge, "title": ttl, "desc": dsc}
             for w in (card, top_line, badge, ttl, dsc):
                 w.bind("<Button-1>", lambda _e, k=key: self.format_var.set(k))
 
-        # Card 3: Contextual Settings (2 balanced columns, clean white background)
+        # Card 3: Contextual Settings
         c3 = self._make_card(body, padx=14, pady=10)
         cols = tk.Frame(c3, bg=C_CARD)
         cols.pack(fill="x")
         cols.columnconfigure(0, weight=1, uniform="set")
         cols.columnconfigure(2, weight=1, uniform="set")
-
-        # Vertical divider
         tk.Frame(cols, bg="#E5ECEE", width=1).grid(row=0, column=1, sticky="ns", padx=14)
 
-        # Right Column: Detection Mode + Slide Options
-        right_col = tk.Frame(cols, bg=C_CARD)
-        right_col.grid(row=0, column=2, sticky="nsew")
+        mode_col = tk.Frame(cols, bg=C_CARD)
+        mode_col.grid(row=0, column=2 if is_rtl else 0, sticky="nsew")
 
-        tk.Label(right_col, text=rtl("حالت تشخیص صفحه"), bg=C_CARD, fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e").pack(fill="x", pady=(0, 4))
-        for val, lbl in [
-            ("auto", "خودکار (تشخیص اسلاید یا سند)"),
-            ("slides", "حالت ارائه اسلایدی (هر اسلاید یک صفحه)"),
-            ("document", "حالت مقاله / سند متنی پیوسته"),
-        ]:
-            self._make_rtl_radio(right_col, lbl, self.mode_var, val)
+        tk.Label(mode_col, text=self._t("section_mode"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 4))
+        for val, key in [("auto", "mode_auto"), ("slides", "mode_slides"), ("document", "mode_doc")]:
+            self._make_opt_radio(mode_col, self._t(key), self.mode_var, val)
 
-        tk.Frame(right_col, bg="#EFF3F4", height=1).pack(fill="x", pady=8)
-        tk.Label(right_col, text=rtl("تنظیمات اسلاید"), bg=C_CARD, fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e").pack(fill="x", pady=(0, 4))
+        tk.Frame(mode_col, bg="#EFF3F4", height=1).pack(fill="x", pady=8)
+        tk.Label(mode_col, text=self._t("section_slide_opts"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 4))
 
-        ratio_row = tk.Frame(right_col, bg=C_CARD)
+        ratio_row = tk.Frame(mode_col, bg=C_CARD)
         ratio_row.pack(fill="x", pady=(0, 4))
-        tk.Label(ratio_row, text=rtl("نسبت تصویر:"), bg=C_CARD, fg=C_INK, font=("Tahoma", 8)).pack(side="right")
-        ttk.Combobox(ratio_row, textvariable=self.ratio_var, values=["16:9", "16:10", "4:3"], state="readonly", width=8).pack(side="right", padx=(0, 8))
+        tk.Label(ratio_row, text=self._t("lbl_ratio"), bg=C_CARD, fg=C_INK, font=(ff, 8)).pack(side=primary_side)
+        ttk.Combobox(ratio_row, textvariable=self.ratio_var, values=["16:9", "16:10", "4:3"], state="readonly", width=8).pack(
+            side=primary_side, padx=(0 if is_rtl else 8, 8 if is_rtl else 0)
+        )
 
-        self._make_rtl_check(right_col, "تمام‌صفحه بدون کادر بیرونی (Full-bleed)", self.full_bleed_var)
-        self._make_rtl_check(right_col, "حذف دکمه‌های کنترل و نوار پیشرفت ارائه", self.hide_controls_var)
+        self._make_opt_check(mode_col, self._t("chk_fullbleed"), self.full_bleed_var)
+        self._make_opt_check(mode_col, self._t("chk_hide_ctrl"), self.hide_controls_var)
 
-        # Left Column: PDF Render Method + Document PDF Settings
-        left_col = tk.Frame(cols, bg=C_CARD)
-        left_col.grid(row=0, column=0, sticky="nsew")
+        pdf_col = tk.Frame(cols, bg=C_CARD)
+        pdf_col.grid(row=0, column=0 if is_rtl else 2, sticky="nsew")
 
-        lbl_r = tk.Label(left_col, text=rtl("روش رندر اسلاید (PDF)"), bg=C_CARD, fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e")
+        lbl_r = tk.Label(pdf_col, text=self._t("section_pdf_render"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor)
         lbl_r.pack(fill="x", pady=(0, 4))
         self._pdf_only_widgets.append(lbl_r)
 
-        for val, lbl in [
-            ("vector", "برداری / Vector (متن قابل انتخاب · پیشنهادی)"),
-            ("screenshot", "اسکرین‌شات باکیفیت 2x (تصویری دقیق)"),
-        ]:
-            rb_row, _, _ = self._make_rtl_radio(left_col, lbl, self.render_var, val)
-            self._pdf_only_widgets.append(rb_row)
+        for val, key in [("vector", "render_vector"), ("screenshot", "render_shot")]:
+            self._pdf_only_widgets.append(self._make_opt_radio(pdf_col, self._t(key), self.render_var, val))
 
-        tk.Frame(left_col, bg="#EFF3F4", height=1).pack(fill="x", pady=8)
-        lbl_d = tk.Label(left_col, text=rtl("تنظیمات سند متنی (PDF)"), bg=C_CARD, fg=C_NAVY, font=("Tahoma", 9, "bold"), anchor="e")
+        tk.Frame(pdf_col, bg="#EFF3F4", height=1).pack(fill="x", pady=8)
+        lbl_d = tk.Label(pdf_col, text=self._t("section_doc_opts"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor)
         lbl_d.pack(fill="x", pady=(0, 4))
         self._doc_only_widgets.append(lbl_d)
 
-        doc_row = tk.Frame(left_col, bg=C_CARD)
+        doc_row = tk.Frame(pdf_col, bg=C_CARD)
         doc_row.pack(fill="x", pady=(0, 4))
-        tk.Label(doc_row, text=rtl("کاغذ:"), bg=C_CARD, fg=C_INK, font=("Tahoma", 8)).pack(side="right")
+        tk.Label(doc_row, text=self._t("lbl_paper"), bg=C_CARD, fg=C_INK, font=(ff, 8)).pack(side=primary_side)
         cb_paper = ttk.Combobox(doc_row, textvariable=self.paper_var, values=["css", "a4", "letter", "a3"], state="readonly", width=7)
-        cb_paper.pack(side="right", padx=(8, 6))
-        tk.Label(doc_row, text=rtl("حاشیه:"), bg=C_CARD, fg=C_INK, font=("Tahoma", 8)).pack(side="right")
+        cb_paper.pack(side=primary_side, padx=6)
+        tk.Label(doc_row, text=self._t("lbl_margin"), bg=C_CARD, fg=C_INK, font=(ff, 8)).pack(side=primary_side)
         cb_margin = ttk.Combobox(doc_row, textvariable=self.margin_var, values=["css", "default", "minimal", "none"], state="readonly", width=8)
-        cb_margin.pack(side="right", padx=(0, 6))
+        cb_margin.pack(side=primary_side, padx=6)
         self._doc_only_widgets.extend([cb_paper, cb_margin])
 
-        chk_row, _, _ = self._make_rtl_check(left_col, "صفحه‌بندی افقی (Landscape)", self.landscape_var)
-        self._doc_only_widgets.append(chk_row)
+        self._doc_only_widgets.append(self._make_opt_check(pdf_col, self._t("chk_landscape"), self.landscape_var))
+
+        self._on_format_changed()
+        self._refresh_dynamic_texts()
+
+    def _refresh_dynamic_texts(self) -> None:
+        if self._detected_browser_name:
+            self.browser_badge_var.set(self._t("browser_ready", name=self._detected_browser_name))
+        else:
+            self.browser_badge_var.set(self._t("browser_missing"))
+
+        in_str = self.input_var.get().strip()
+        if in_str and pathlib.Path(in_str).is_file():
+            self._update_file_banner(pathlib.Path(in_str))
+        else:
+            self.drop_title_var.set(self._t("drop_title"))
+            self.drop_sub_var.set(self._t("drop_sub"))
+            if self._detected_browser_name:
+                self.status_var.set(self._t("status_ready"))
+            else:
+                self.status_var.set(self._t("status_no_browser"))
 
     def _fit_window(self) -> None:
         self.root.update_idletasks()
-        req_w = max(820, self.root.winfo_reqwidth() + 24)
+        req_w = max(840, self.root.winfo_reqwidth() + 24)
         req_h = max(620, self.root.winfo_reqheight() + 12)
         scr_w = self.root.winfo_screenwidth()
         scr_h = self.root.winfo_screenheight()
@@ -498,7 +648,67 @@ class Html2PdfApp:
         x = max(0, (scr_w - w) // 2)
         y = max(0, (scr_h - h) // 2 - 15)
         self.root.geometry(f"{w}x{h}+{x}+{y}")
-        self.root.minsize(min(760, w), min(req_h, h))
+        self.root.minsize(min(780, w), min(req_h, h))
+
+    def _show_about(self) -> None:
+        dlg = tk.Toplevel(self.root)
+        dlg.title(self._t("about_title"))
+        dlg.configure(bg=C_BG)
+        dlg.transient(self.root)
+        dlg.grab_set()
+        dlg.resizable(False, False)
+
+        ico = _resource_path("app.ico")
+        if ico.is_file():
+            try:
+                dlg.iconbitmap(str(ico))
+            except Exception:
+                pass
+
+        is_rtl = self._is_rtl()
+        ff = self._font_family()
+        p_side = "right" if is_rtl else "left"
+        anchor = "e" if is_rtl else "w"
+        justify = "right" if is_rtl else "left"
+
+        top = tk.Frame(dlg, bg=C_NAVY, padx=20, pady=14)
+        top.pack(fill="x")
+        tk.Frame(dlg, bg=C_GOLD, height=3).pack(fill="x")
+
+        if self._logo_img is not None:
+            tk.Label(top, image=self._logo_img, bg=C_NAVY, bd=0).pack(side=p_side, padx=(12 if is_rtl else 0, 0 if is_rtl else 12))
+        t_box = tk.Frame(top, bg=C_NAVY)
+        t_box.pack(side=p_side, fill="y")
+        tk.Label(t_box, text=self._t("about_title"), bg=C_NAVY, fg="#FFFFFF", font=(ff, 11, "bold"), anchor=anchor).pack(anchor=anchor)
+        tk.Label(t_box, text=self._t("about_version"), bg=C_NAVY, fg="#F1D7A5", font=(ff, 8, "bold"), anchor=anchor).pack(anchor=anchor, pady=(2, 0))
+
+        body = tk.Frame(dlg, bg=C_CARD, padx=20, pady=16)
+        body.pack(fill="both", expand=True)
+
+        tk.Label(
+            body, text=self._t("about_summary"), bg=C_CARD, fg=C_INK, font=(ff, 9), justify=justify, wraplength=500, anchor=anchor
+        ).pack(fill="x", pady=(0, 12))
+
+        tk.Label(body, text=self._t("about_features_title"), bg=C_CARD, fg=C_TEAL, font=(ff, 9, "bold"), anchor=anchor).pack(fill="x", pady=(0, 4))
+        tk.Label(
+            body, text=self._t("about_features"), bg="#F7FAFA", fg=C_INK, font=(ff, 8), justify=justify, wraplength=500, anchor=anchor, padx=12, pady=10,
+            highlightbackground=C_BORDER, highlightthickness=1
+        ).pack(fill="x", pady=(0, 12))
+
+        tk.Label(body, text=self._t("about_tech_title"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=anchor).pack(fill="x", pady=(0, 2))
+        tk.Label(body, text=self._t("about_tech"), bg=C_CARD, fg=C_MUTED, font=(ff, 8), anchor=anchor).pack(fill="x", pady=(0, 14))
+
+        btns = tk.Frame(body, bg=C_CARD)
+        btns.pack(fill="x")
+        self._make_flat_btn(
+            btns, self._t("about_btn_github"), lambda: webbrowser.open(REPO_URL), bg=C_TEAL, fg="#FFFFFF", hover_bg=C_TEAL_DARK, bold=True, padx=14, pady=7
+        ).pack(side=p_side)
+        self._make_flat_btn(btns, self._t("about_btn_close"), dlg.destroy, padx=14, pady=7).pack(side="left" if is_rtl else "right")
+
+        dlg.update_idletasks()
+        dx = self.root.winfo_x() + max(0, (self.root.winfo_width() - dlg.winfo_reqwidth()) // 2)
+        dy = self.root.winfo_y() + max(0, (self.root.winfo_height() - dlg.winfo_reqheight()) // 2)
+        dlg.geometry(f"+{dx}+{dy}")
 
     def _on_format_changed(self) -> None:
         fmt = self.format_var.get()
@@ -509,7 +719,7 @@ class Html2PdfApp:
             thick = 2 if active else 1
             parts["frame"].configure(bg=bg, highlightbackground=border, highlightthickness=thick)
             parts["top"].configure(bg=bg)
-            parts["badge"].configure(bg=bg, text="✓ انتخاب‌شده" if active else "")
+            parts["badge"].configure(bg=bg, text=self._t("fmt_selected") if active else "")
             parts["title"].configure(bg=bg, fg=C_NAVY if active else C_INK)
             parts["desc"].configure(bg=bg)
 
@@ -541,33 +751,42 @@ class Html2PdfApp:
         if p.suffix.lower() != ext:
             self.output_var.set(str(p.with_suffix(ext)))
 
+    def _update_file_banner(self, p: pathlib.Path) -> None:
+        slides, title = _inspect_html_quick(p)
+        size_kb = max(1, int(round(p.stat().st_size / 1024.0)))
+        if slides >= 2:
+            self.drop_title_var.set(self._t("drop_loaded_slides", name=p.name, count=slides))
+            kind_txt = self._t_raw("kind_slides", count=slides)
+        else:
+            self.drop_title_var.set(self._t("drop_loaded_doc", name=p.name))
+            kind_txt = self._t_raw("kind_doc")
+        self.drop_sub_var.set(self._t("drop_loaded_sub", title=title, size=size_kb))
+        self.status_var.set(self._t("status_ready_file", kind=kind_txt))
+
     def _set_input_file(self, p: pathlib.Path) -> None:
         self.input_var.set(str(p))
         self.output_var.set(str(p.with_suffix(self._target_ext())))
         if p.is_file():
-            slides, title = _inspect_html_quick(p)
-            size_kb = p.stat().st_size / 1024.0
-            kind_txt = f"ارائه {slides} اسلایدی" if slides >= 2 else "سند HTML متنی"
-            self.drop_title_var.set(rtl(f"✓ {p.name} — {kind_txt}"))
-            self.drop_sub_var.set(rtl(f"{title} · حجم {size_kb:.0f} KB (برای تغییر فایل کلیک کنید)"))
-            self.status_var.set(rtl(f"فایل آماده تبدیل: {kind_txt}"))
+            self._update_file_banner(p)
 
     def _detect_browser_status(self) -> None:
         try:
             b = find_browser()
             self.browser_var.set(b)
             bname = "Google Chrome" if "chrome" in b.lower() else ("Microsoft Edge" if "edge" in b.lower() else pathlib.Path(b).name)
-            self.browser_badge_var.set(rtl(f"● مرورگر آماده: {bname}"))
+            self._detected_browser_name = bname
+            self.browser_badge_var.set(self._t("browser_ready", name=bname))
             self.browser_pill.configure(fg="#AEE8D8")
-            self.status_var.set("آماده برای انتخاب فایل HTML")
+            self.status_var.set(self._t("status_ready"))
         except FileNotFoundError:
-            self.browser_badge_var.set(rtl("● مرورگر یافت نشد"))
+            self._detected_browser_name = None
+            self.browser_badge_var.set(self._t("browser_missing"))
             self.browser_pill.configure(fg="#F5C478")
-            self.status_var.set("هشدار: Chrome یا Edge پیدا نشد؛ مسیر مرورگر را دستی انتخاب کنید")
+            self.status_var.set(self._t("status_no_browser"))
 
     def _browse_input(self) -> None:
         path = filedialog.askopenfilename(
-            title="انتخاب فایل HTML",
+            title=self._t_raw("dlg_html_title"),
             filetypes=[("HTML files", "*.html *.htm"), ("All files", "*.*")],
         )
         if path:
@@ -577,7 +796,7 @@ class Html2PdfApp:
         ext = self._target_ext()
         ftypes = [("PowerPoint Presentation", "*.pptx")] if ext == ".pptx" else [("PDF files", "*.pdf")]
         path = filedialog.asksaveasfilename(
-            title="مسیر ذخیره فایل خروجی",
+            title=self._t_raw("dlg_out_title"),
             defaultextension=ext,
             filetypes=ftypes,
         )
@@ -586,12 +805,13 @@ class Html2PdfApp:
 
     def _browse_browser(self) -> None:
         path = filedialog.askopenfilename(
-            title="انتخاب مرورگر (chrome.exe یا msedge.exe)",
+            title=self._t_raw("dlg_br_title"),
             filetypes=[("Executable", "*.exe"), ("All files", "*.*")],
         )
         if path:
             self.browser_var.set(path)
-            self.browser_badge_var.set(rtl(f"● مرورگر: {pathlib.Path(path).name}"))
+            self._detected_browser_name = pathlib.Path(path).name
+            self.browser_badge_var.set(self._t("browser_ready", name=self._detected_browser_name))
             self.browser_pill.configure(fg="#AEE8D8")
 
     def _copy_cli_command(self) -> None:
@@ -606,7 +826,7 @@ class Html2PdfApp:
         cmd += " --cli"
         self.root.clipboard_clear()
         self.root.clipboard_append(cmd)
-        self.status_var.set("دستور خط فرمان در کلیپ‌بورد کپی شد")
+        self.status_var.set(self._t("status_cli_copied"))
 
     def _set_busy(self, busy: bool) -> None:
         self._busy = busy
@@ -623,11 +843,11 @@ class Html2PdfApp:
         in_str = self.input_var.get().strip().strip('"')
         out_str = self.output_var.get().strip().strip('"')
         if not in_str:
-            messagebox.showwarning("ورودی نامشخص", "لطفاً ابتدا یک فایل HTML انتخاب کنید.")
+            messagebox.showwarning(self._t_raw("warn_no_input_title"), self._t_raw("warn_no_input_msg"))
             return
         in_path = pathlib.Path(in_str)
         if not in_path.is_file():
-            messagebox.showerror("خطا", f"فایل پیدا نشد:\n{in_path}")
+            messagebox.showerror(self._t_raw("err_title"), self._t_raw("err_not_found", path=in_path))
             return
         ext = self._target_ext()
         out_path = pathlib.Path(out_str) if out_str else in_path.with_suffix(ext)
@@ -651,7 +871,7 @@ class Html2PdfApp:
         self._set_busy(True)
         self.progress.configure(value=0)
         self.pct_var.set("0%")
-        self.status_var.set("در حال راه‌اندازی مرورگر...")
+        self.status_var.set(self._t("status_preparing"))
 
         def worker() -> None:
             def on_prog(cur: int, total: int, msg: str) -> None:
@@ -659,11 +879,11 @@ class Html2PdfApp:
                 self.root.after(0, lambda: (
                     self.progress.configure(value=pct),
                     self.pct_var.set(f"{pct}%"),
-                    self.status_var.set(rtl(msg)),
+                    self.status_var.set(msg),
                 ))
 
             try:
-                res_path, pages, mode = convert_html(opts, progress_cb=on_prog)
+                res_path, pages, _mode = convert_html(opts, progress_cb=on_prog)
                 size_kb = res_path.stat().st_size / 1024.0
                 size_txt = f"{size_kb/1024:.2f} MB" if size_kb >= 1024 else f"{size_kb:.0f} KB"
 
@@ -671,7 +891,7 @@ class Html2PdfApp:
                     self._last_output = res_path
                     self.progress.configure(value=100)
                     self.pct_var.set("100%")
-                    self.status_var.set(rtl(f"✓ تکمیل شد: {pages} صفحه ({opts.output_format}) · {size_txt}"))
+                    self.status_var.set(self._t("status_done", pages=pages, fmt=opts.output_format, size=size_txt))
                     self._set_busy(False)
                     self.open_out_btn.configure(state="normal")
                     self.open_dir_btn.configure(state="normal")
@@ -682,8 +902,8 @@ class Html2PdfApp:
 
                 def err_ui() -> None:
                     self._set_busy(False)
-                    self.status_var.set("خطا در تبدیل فایل")
-                    messagebox.showerror("خطا در تبدیل", err_msg)
+                    self.status_var.set(self._t("status_err"))
+                    messagebox.showerror(self._t_raw("err_convert_title"), err_msg)
 
                 self.root.after(0, err_ui)
 
@@ -760,10 +980,10 @@ def main() -> int:
         _attach_parent_console()
     parser = build_arg_parser()
     args = parser.parse_args(raw_args)
-    if args.cli or args.output or args.format or any(a.startswith("-") for a in raw_args):
+    if args.cli or args.output or args.format or any(a.startswith("-") and a != "--lang" for a in raw_args):
         return run_cli(args)
 
-    Html2PdfApp(initial_input=args.input, auto_start=True).run()
+    Html2PdfApp(initial_input=args.input, auto_start=bool(args.input), lang=args.lang).run()
     return 0
 
 

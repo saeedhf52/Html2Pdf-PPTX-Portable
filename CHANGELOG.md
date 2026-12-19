@@ -2,6 +2,12 @@
 
 All notable changes to **Html2Pdf & PPTX Portable** will be documented in this file.
 
+## [1.1.0] - 2026-12-19
+### Added
+- **Internationalization (`i18n.py`)**: Full **English (`en`)**, **Persian (`fa`)**, and **Arabic (`ar`)** UI support with dynamic LTR/RTL layout mirroring, persistent language preference, and `--lang` CLI flag.
+- **About Dialog**: Built-in **About / درباره / حول** dialog detailing engine architecture, capabilities, version, MIT license, and direct GitHub link.
+- **Multilingual Documentation & Social Preview**: Added `README.ar.md` and `assets/social_preview.png` OpenGraph banner.
+
 ## [1.0.0] - 2026-12-17
 ### Added
 - **CDP Rendering Engine** (`cdp_engine.py`): Headless rendering via pre-installed Google Chrome or Microsoft Edge with zero bundled browser binaries.

@@ -13,10 +13,19 @@ sys.path.insert(0, str(ROOT / "src" / "html2pdf_pptx"))
 
 from app import _inspect_html_quick  # noqa: E402
 from cdp_engine import _parse_css_rgba, _parse_linear_gradient  # noqa: E402
+from i18n import LANG_META, STRINGS  # noqa: E402
 from pptx_builder import ShapeItem, SlideSpec, TextParagraph, TextRun, build_pptx_bytes  # noqa: E402
 
 
 class TestHtml2PdfPortable(unittest.TestCase):
+    def test_i18n_key_parity(self) -> None:
+        self.assertEqual(set(STRINGS.keys()), {"en", "fa", "ar"})
+        self.assertEqual(set(LANG_META.keys()), {"en", "fa", "ar"})
+        en_keys = set(STRINGS["en"].keys())
+        for lang in ("fa", "ar"):
+            self.assertEqual(set(STRINGS[lang].keys()), en_keys)
+            for k, v in STRINGS[lang].items():
+                self.assertTrue(v.strip(), f"Empty translation for {lang}.{k}")
     def test_inspect_html_quick_counts_only_slide_elements(self) -> None:
         sample = ROOT / "examples" / "sample_slides.html"
         slides, title = _inspect_html_quick(sample)
