@@ -8,7 +8,7 @@
 
 **أداة ويندوز خفيفة ومحمولة لتحويل العروض التقديمية والمقالات المكتوبة بلغة HTML إلى ملفات PDF و PowerPoint (`.pptx`) بدقة مطابقة للمتصفح — بدون تنزيل متصفح إضافي.**
 
-[🌐 صفحة الهبوط التفاعلية](https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/?lang=ar) · [🇬🇧 English README](README.md) · [🇮🇷 مستندات فارسی](README.fa.md)
+[📱 تطبيق الويب للجوال وماك (PWA)](https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/app/?lang=ar) · [🌐 صفحة الهبوط التفاعلية](https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/?lang=ar) · [🇬🇧 English README](README.md) · [🇮🇷 مستندات فارسی](README.fa.md)
 
 </div>
 
