@@ -91,25 +91,32 @@ STRINGS: dict[str, dict[str, str]] = {
         "kind_doc": "HTML document",
         "about_title": "Html2Pdf & PPTX Portable — Local HTML Rendering & Export Engine",
         "about_version": "Version 1.2.0 · MIT Open Source License",
+        "about_principle": "Editable where possible. Pixel-perfect where necessary.",
         "about_summary": (
             "Local HTML Rendering & Export Engine for AI documents and presentations. "
-            "Pixel-perfect PDF. Editable PowerPoint. Hybrid when you need both. Native RTL. Fully local. "
-            "Connects directly to your installed Chrome or Microsoft Edge via CDP with no bundled browser."
+            "Pixel-perfect PDF. Editable PowerPoint. Hybrid when you need both. Native RTL. Fully local."
         ),
         "about_features_title": "Key Capabilities",
         "about_features": (
-            "• Vector PDF & High-DPI 2x Screenshot PDF for slides and @page CSS articles\n"
+            "• Vector PDF & High-DPI 2× Screenshot PDF for .slide decks and @page CSS articles\n"
             "• PowerPoint Exact, Editable & flagship Hybrid (.pptx) with tables, svgBlip & backdrop layers\n"
             "• Preflight overflow/asset/font guard, optional Auto-Fit & *.fidelity.json audit reports\n"
+            "• Native RTL/BiDi verified with an automated 15-scenario Persian/Arabic benchmark\n"
             "• Strict Offline Mode blocking external fetches + Corporate .pptx Template support\n"
-            "• Automated 15-scenario RTL/BiDi benchmark (Persian, Arabic & mixed scripts)\n"
-            "• AI/MCP-Ready CLI (--json, --batch, --watch, --mcp) + SKILL.md"
+            "• AI/MCP-Ready CLI (--mcp, --batch, --watch, --json, exit codes 0/1/2/3)"
         ),
+        "about_scope": "Scope: Uses your installed Chrome/Edge over CDP — zero bundled browser (14.4 MB CI build), no cloud upload.",
         "about_tech_title": "Credits & Architecture",
         "about_tech": "Author: SaeedHf52 · Engine: Chrome/Edge CDP + pypdf + Pure-Python OOXML",
-        "about_btn_github": "GitHub Repository",
+        "about_btn_github": "GitHub Repo",
+        "about_btn_releases": "Releases",
         "about_btn_site": "Project Website",
         "about_btn_close": "Close",
+        "tip_hybrid": "Keeps text, tables, links & simple SVGs natively editable while isolating complex CSS effects (glassmorphism, radial gradients, filters, charts) into crisp 2× HiDPI fallback layers.",
+        "tip_validate": "Runs preflight checks (overflow, broken images, failed fonts) and writes a structured *.fidelity.json report with editability coverage and warnings.",
+        "tip_offline": "Blocks external http:// and https:// requests via CDP Fetch interception while keeping file://, data:, and blob: resources working; logs blocked URLs.",
+        "tip_autofit": "Gently scales overflowing slide content within safe bounds so text does not clip past the viewport; recorded in the fidelity report.",
+        "tip_template": "Optional corporate .pptx template whose Slide Master, layout, theme, and logos are inherited by the generated slides.",
     },
     "fa": {
         "window_title": "Html2Pdf & PPTX Portable — موتور رندر و تبدیل محلی HTML",
@@ -188,26 +195,34 @@ STRINGS: dict[str, dict[str, str]] = {
         "dlg_tpl_title": "انتخاب قالب پاورپوینت سازمانی (.pptx)",
         "kind_slides": "ارائه {count} اسلایدی",
         "kind_doc": "سند HTML متنی",
-        "about_title": "Html2Pdf & PPTX Portable — موتور رندر و تبدیل محلی HTML",
+        "about_title": "Html2Pdf & PPTX Portable — موتور رندر و خروجی محلی HTML",
         "about_version": "نسخه 1.2.0 · متن‌باز با مجوز MIT",
+        "about_principle": "تا جای ممکن قابل ویرایش؛ هر جا لازم باشد دقیقاً مطابق مرورگر.",
         "about_summary": (
             "موتور رندر و خروجی محلی HTML برای اسناد و ارائه‌های هوش مصنوعی. "
-            "PDF برداری و دقیق، PowerPoint قابل ویرایش و حالت ترکیبی Hybrid — با پشتیبانی بومی از RTL و بدون نیاز به آپلود فایل یا مرورگر همراه."
+            "PDF برداری و دقیق، PowerPoint قابل ویرایش و حالت ترکیبی Hybrid — با پشتیبانی بومی RTL و کاملاً محلی."
         ),
         "about_features_title": "قابلیت‌های کلیدی",
         "about_features": (
-            "• خروجی PDF برداری و اسکرین‌شات 2x برای اسلایدها و اسناد @page\n"
-            "• سه حالت پاورپوینت: دقیق ۱:۱، لایه‌باز و Hybrid (جداول بومی، svgBlip و پس‌زمینه جداشده)\n"
-            "• بررسی پیش‌پرواز سرریز/تصویر/فونت، Auto-Fit اختیاری و گزارش *.fidelity.json\n"
-            "• حالت آفلاین سخت‌گیرانه (مسدودسازی درخواست‌های خارجی) و پشتیبانی از قالب .pptx سازمانی\n"
-            "• بنچمارک خودکار ۱۵ سناریویی فارسی/عربی/دوجهته\n"
-            "• خط فرمان آماده برای ایجنت‌های هوش مصنوعی (--json، --batch، --watch، --mcp)"
+            "• خروجی PDF برداری و اسکرین‌شات 2× برای ارائه‌های .slide و اسناد @page\n"
+            "• سه حالت پاورپوینت: دقیق ۱:۱، لایه‌باز و Hybrid (جداول بومی، svgBlip و لایه پس‌زمینه)\n"
+            "• بررسی پیش‌پرواز (سرریز، تصاویر خراب و فونت‌ها)، Auto-Fit اختیاری و گزارش *.fidelity.json\n"
+            "• پشتیبانی بومی از RTL/BiDi تأییدشده با بنچمارک خودکار ۱۵ سناریویی فارسی و عربی\n"
+            "• حالت آفلاین سخت‌گیرانه (مسدودسازی درخواست‌های خارجی) و قالب سازمانی .pptx\n"
+            "• خط فرمان آماده برای ایجنت‌های هوش مصنوعی (--mcp، --batch، --watch، --json)"
         ),
+        "about_scope": "محدوده اجرا: اتصال مستقیم به Chrome یا Edge نصب‌شده از طریق CDP — بدون مرورگر همراه (۱۴٫۴ مگابایت در بیلد CI) و بدون ارسال فایل به سرور ابری.",
         "about_tech_title": "توسعه‌دهنده و فناوری‌ها",
         "about_tech": "توسعه‌دهنده: SaeedHf52 · موتور: Chrome/Edge CDP + pypdf + Pure-Python OOXML",
         "about_btn_github": "مخزن گیت‌هاب",
+        "about_btn_releases": "نسخه‌های انتشار",
         "about_btn_site": "وب‌سایت پروژه",
         "about_btn_close": "بستن",
+        "tip_hybrid": "متن، جداول، پیوندها و SVGهای ساده را قابل ویرایش نگه می‌دارد و افکت‌های پیچیده CSS (مانند حالت شیشه‌ای، گرادیان شعاعی و نمودارها) را در لایه تصویری 2× حفظ می‌کند.",
+        "tip_validate": "پیش از خروجی، سرریز اسلاید، تصاویر خراب و فونت‌های بارگذاری‌نشده را بررسی می‌کند و گزارش ساختاریافته *.fidelity.json می‌سازد.",
+        "tip_offline": "درخواست‌های خارجی http/https را در سطح CDP مسدود می‌کند اما منابع محلی file://، data: و blob: را باز می‌گذارد و URLهای مسدودشده را ثبت می‌کند.",
+        "tip_autofit": "محتوای اسلایدهای دارای سرریز را به‌صورت کنترل‌شده کوچک می‌کند تا متن بریده نشود؛ میزان تغییر در گزارش وفاداری ثبت می‌شود.",
+        "tip_template": "قالب پاورپوینت سازمانی اختیاری (.pptx) که Slide Master، چیدمان، تم و لوگوی آن به اسلایدهای خروجی منتقل می‌شود.",
     },
     "ar": {
         "window_title": "Html2Pdf & PPTX Portable — محرك تصيير وتصدير HTML المحلي",
@@ -288,24 +303,32 @@ STRINGS: dict[str, dict[str, str]] = {
         "kind_doc": "مستند HTML",
         "about_title": "Html2Pdf & PPTX Portable — محرك تصيير وتصدير HTML المحلي",
         "about_version": "الإصدار 1.2.0 · مشروع مفتوح المصدر برخصة MIT",
+        "about_principle": "قابل للتعديل حيثما أمكن، ومطابق للمتصفح حيثما لزم.",
         "about_summary": (
             "محرك تصيير وتصدير محلي لملفات HTML لمستندات وعروض الذكاء الاصطناعي. "
-            "ملفات PDF دقيقة، عروض PowerPoint قابلة للتعديل، أو وضع هجين Hybrid — بدعم أصلي للغة العربية وتنسيق RTL محلياً بالكامل."
+            "ملفات PDF متجهية دقيقة، عروض PowerPoint قابلة للتعديل، أو وضع هجين Hybrid — بدعم RTL أصلي ومحلياً بالكامل."
         ),
         "about_features_title": "أبرز المزايا",
         "about_features": (
-            "• تصدير PDF متجهي ولقطات 2x عالية الدقة للشرائح ومستندات @page\n"
-            "• ثلاثة أوضاع PowerPoint: مطابق 1:1، قابل للتعديل، والوضع الهجين Hybrid\n"
+            "• تصدير PDF متجهي ولقطات 2× عالية الدقة لشرائح .slide ومستندات @page\n"
+            "• ثلاثة أوضاع PowerPoint: مطابق 1:1، قابل للتعديل، والوضع الهجين Hybrid (جداول، svgBlip وخلفية مفصولة)\n"
             "• فحص مسبق للتجاوزات والصور والخطوط، Auto-Fit اختياري وتقرير *.fidelity.json\n"
+            "• دعم RTL/BiDi أصلي مختبر ضمن 15 سيناريو للعربية والفارسية والنصوص المختلطة\n"
             "• وضع صارم دون اتصال يحظر الروابط الخارجية ودعم قوالب .pptx المؤسسية\n"
-            "• مجموعة اختبارات RTL تلقائية من 15 سيناريو للعربية والفارسية والنصوص المختلطة\n"
-            "• سطر أوامر جاهز لوكلاء الذكاء الاصطناعي (--json و --batch و --watch و --mcp)"
+            "• سطر أوامر جاهز لوكلاء الذكاء الاصطناعي (--mcp و --batch و --watch و --json)"
         ),
+        "about_scope": "نطاق العمل: يعتمد على Chrome/Edge المثبت عبر CDP — دون متصفح مدمج (14.4 MB في بناء CI) ودون رفع سحابي.",
         "about_tech_title": "المطور والتقنيات",
         "about_tech": "المطور: SaeedHf52 · المحرك: Chrome/Edge CDP + pypdf + Pure-Python OOXML",
         "about_btn_github": "مستودع GitHub",
+        "about_btn_releases": "الإصدارات",
         "about_btn_site": "موقع المشروع",
         "about_btn_close": "إغلاق",
+        "tip_hybrid": "يُبقي النصوص والجداول والروابط وعناصر SVG البسيطة قابلة للتعديل، ويعزل التأثيرات المعقدة (مثل الزجاج الضبابي والتدرجات الشعاعية والمخططات) في طبقات 2× دقيقة.",
+        "tip_validate": "يفحص التجاوزات والصور التالفة والخطوط قبل التصدير وينشئ تقرير *.fidelity.json مفصلاً بنسبة القابلية للتعديل والتنبيهات.",
+        "tip_offline": "يحظر طلبات http/https الخارجية عبر CDP مع إبقاء موارد file:// و data: و blob: فعّالة وتسجيل الروابط المحظورة.",
+        "tip_autofit": "يُصغّر محتوى الشرائح المتجاوزة ضمن حدود آمنة لتفادي قصّ النص، ويُسجّل التعديل في التقرير.",
+        "tip_template": "قالب PowerPoint مؤسسي اختياري (.pptx) لترث الشرائح المولدة الشريحة الرئيسية والتصميم والشعارات.",
     },
 }
 

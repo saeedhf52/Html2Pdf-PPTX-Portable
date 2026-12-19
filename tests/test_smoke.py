@@ -83,6 +83,9 @@ class TestHtml2PdfPortable(unittest.TestCase):
             app = Html2PdfApp(lang=lang)
             app.root.update_idletasks()
             self.assertIn("pptx-hybrid", app._format_cards)
+            app._show_about()
+            app._last_about_dlg.update_idletasks()
+            app._last_about_dlg.destroy()
             app.root.destroy()
 
 

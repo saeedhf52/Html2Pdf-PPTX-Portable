@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#08151D" />
   <title>Html2Pdf &amp; PPTX Portable — Local HTML Rendering &amp; Export Engine</title>
-  <meta name="description" content="Turn HTML into professional Vector PDF and Editable/Hybrid PowerPoint (.pptx) locally. Native RTL, Preflight, Fidelity Audit, Strict Offline Mode & MCP Server." />
+  <meta name="description" content="Turn HTML into professional Vector PDF and Editable/Hybrid PowerPoint (.pptx) locally. 14.4 MB portable CI build, Native RTL, Preflight, Fidelity Audit, Strict Offline Mode & MCP Server." />
   <meta property="og:title" content="Html2Pdf & PPTX Portable — Local HTML Rendering & Export Engine" />
   <meta property="og:description" content="Pixel-perfect PDF. Editable PowerPoint. Hybrid when you need both. Native RTL. No cloud upload. No bundled browser." />
   <meta property="og:image" content="https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/assets/social_preview.png" />
@@ -18,8 +18,7 @@
     :root {
       --bg: #08151d;
       --bg-2: #0c202c;
-      --card: rgba(15, 37, 49, 0.78);
-      --card-solid: #0f2531;
+      --card: rgba(15, 37, 49, 0.80);
       --border: rgba(255, 255, 255, 0.10);
       --border-hi: rgba(41, 182, 191, 0.45);
       --teal: #1d7880;
@@ -47,13 +46,14 @@
     }
     html[dir="rtl"] body { font-family: 'Vazirmatn', 'Plus Jakarta Sans', Tahoma, sans-serif; }
     a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
     code, pre { font-family: 'JetBrains Mono', Consolas, monospace; direction: ltr; unicode-bidi: embed; }
     .container { width: min(1160px, calc(100% - 36px)); margin: 0 auto; }
 
     /* Nav */
     .nav-wrap {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(8, 21, 29, 0.86);
+      background: rgba(8, 21, 29, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
@@ -67,7 +67,7 @@
       font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
       background: var(--gold-soft); color: var(--gold-hi); border: 1px solid rgba(241,212,153,0.28);
     }
-    .nav-links { display: flex; gap: 18px; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .nav-links { display: flex; gap: 16px; color: var(--muted); font-size: 14px; font-weight: 600; }
     .nav-links a:hover { color: #fff; }
     .lang-switch {
       display: inline-flex; background: rgba(255,255,255,0.06);
@@ -75,12 +75,12 @@
     }
     .lang-switch button {
       border: 0; background: transparent; color: var(--muted); font-weight: 700;
-      font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 12px; padding: 4px 10px; border-radius: 6px;
     }
     .lang-switch button.active { background: var(--teal); color: #fff; }
 
     /* Hero */
-    .hero { padding: 64px 0 44px; text-align: center; }
+    .hero { padding: 62px 0 42px; text-align: center; }
     .eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
@@ -89,40 +89,40 @@
       border: 1px solid rgba(41,182,191,0.34); margin-bottom: 18px;
     }
     h1 {
-      font-size: clamp(32px, 5vw, 56px); line-height: 1.15;
+      font-size: clamp(31px, 5vw, 54px); line-height: 1.15;
       margin: 0 auto 18px; max-width: 900px; font-weight: 800; letter-spacing: -0.02em;
     }
     .hero-sub {
       font-size: clamp(16px, 2vw, 20px); color: var(--muted);
       max-width: 780px; margin: 0 auto 24px;
     }
-    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 28px; }
+    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 26px; }
     .badge {
       font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 99px;
       background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #d8e7ec;
     }
     .badge.hl { border-color: rgba(198,154,80,0.45); color: var(--gold-hi); background: var(--gold-soft); }
-    .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 16px; }
+    .ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 14px; }
     .btn {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 15px;
-      border: 1px solid transparent; transition: transform .15s, border-color .15s;
+      border: 1px solid transparent; transition: transform .15s, background .15s;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn-primary { background: var(--teal); color: #fff; }
     .btn-primary:hover { background: #228d96; }
     .btn-gold { background: var(--gold-soft); color: var(--gold-hi); border-color: rgba(241,212,153,0.35); }
     .btn-ghost { background: rgba(255,255,255,0.05); color: var(--ink); border-color: var(--border); }
-    .hero-principle { font-size: 13px; color: #84a0ab; margin-top: 8px; }
+    .hero-principle { font-size: 13px; color: #8aa6b1; margin-top: 8px; }
 
     /* Sections */
-    section { padding: 52px 0; border-top: 1px solid rgba(255,255,255,0.06); }
-    .sec-head { max-width: 760px; margin-bottom: 28px; }
-    .sec-kicker { color: var(--teal-hi); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-    h2 { font-size: clamp(24px, 3vw, 34px); margin: 6px 0 10px; line-height: 1.25; }
-    .sec-head p { margin: 0; color: var(--muted); font-size: 16px; }
+    section { padding: 50px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+    .sec-head { max-width: 780px; margin-bottom: 26px; }
+    .sec-kicker { color: var(--teal-hi); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    h2 { font-size: clamp(24px, 3vw, 33px); margin: 6px 0 10px; line-height: 1.25; }
+    .sec-head p { margin: 0; color: var(--muted); font-size: 15.5px; }
 
-    /* Grids */
+    /* Grids & Cards */
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     .card {
@@ -136,51 +136,94 @@
       background: var(--gold-soft); padding: 2px 8px; border-radius: 6px; margin-bottom: 10px;
     }
 
-    /* Comparison table */
+    /* Visual Proof */
+    .proof-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+    }
+    .proof-card img {
+      width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;
+      background: #0a1922; border-bottom: 1px solid var(--border);
+    }
+    .proof-meta { padding: 14px 16px; }
+    .proof-meta strong { display: block; font-size: 14.5px; color: #fff; margin-bottom: 4px; }
+    .proof-meta span { font-size: 13px; color: var(--muted); }
+
+    /* Table */
     .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 14px 16px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
+    th, td { padding: 13px 16px; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
     th { background: rgba(255,255,255,0.04); color: #fff; font-weight: 700; }
     tr:last-child td { border-bottom: 0; }
-    tr.hl-row { background: rgba(29,120,128,0.12); }
+    tr.hl-row { background: rgba(29,120,128,0.14); }
 
-    /* Pipeline diagram */
+    /* Pipeline */
     .pipeline {
       display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
       background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 22px;
+      border-radius: var(--radius); padding: 20px;
     }
     .pipe-step {
-      flex: 1 1 130px; min-width: 120px;
+      flex: 1 1 125px; min-width: 118px;
       background: #0b1c26; border: 1px solid var(--border-hi);
-      border-radius: 12px; padding: 12px 14px; text-align: center;
+      border-radius: 12px; padding: 12px; text-align: center;
       font-size: 13px; font-weight: 700; color: #e4f3f5;
     }
     .pipe-step small { display: block; margin-top: 4px; font-weight: 400; font-size: 11px; color: var(--muted); }
     .pipe-arrow { color: var(--gold-hi); font-weight: 800; font-size: 18px; }
     html[dir="rtl"] .pipe-arrow { transform: scaleX(-1); }
 
-    /* Code block */
-    pre.codebox {
-      margin: 16px 0 0; padding: 16px 18px; border-radius: 12px;
-      background: #050f16; border: 1px solid var(--border);
-      color: #cfe9ee; font-size: 13px; overflow-x: auto; line-height: 1.6;
-      text-align: left;
+    /* Interactive Builder & Prompts */
+    .panel-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-top: 18px;
     }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill-btn {
+      padding: 7px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
+    }
+    .pill-btn.active { background: var(--teal); border-color: var(--teal-hi); color: #fff; }
+    .toggle-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .toggle-chip {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;
+      padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); color: var(--ink); cursor: pointer;
+    }
+    .toggle-chip input { accent-color: var(--teal-hi); }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .copy-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(41,182,191,0.45);
+      background: var(--teal-soft); color: #9be8ee; font-size: 12.5px; font-weight: 700;
+    }
+    .copy-btn:hover { background: var(--teal); color: #fff; }
+    pre.codebox {
+      margin: 0; padding: 15px 17px; border-radius: 12px;
+      background: #050f16; border: 1px solid var(--border);
+      color: #cfe9ee; font-size: 12.5px; overflow-x: auto; line-height: 1.65;
+      text-align: left; white-space: pre-wrap; word-break: break-word; direction: ltr;
+    }
+
+    /* Limitations */
     .lim-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
     .lim-item {
       background: rgba(198,154,80,0.06); border: 1px solid rgba(198,154,80,0.25);
-      border-radius: 12px; padding: 12px 15px; font-size: 13.5px; color: #dce7ec;
+      border-radius: 12px; padding: 13px 15px; font-size: 13.5px; color: #dce7ec;
     }
-    .lim-item strong { color: var(--gold-hi); }
+    .lim-item strong { color: var(--gold-hi); display: block; margin-bottom: 3px; }
 
     footer {
       border-top: 1px solid var(--border); padding: 30px 0 42px;
       color: var(--muted); font-size: 13px; text-align: center;
     }
-    footer a { color: #9be8ee; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; margin-top: 10px; }
+    footer a { color: #9be8ee; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .grid-3, .grid-2, .lim-list { grid-template-columns: 1fr; }
       .nav-links { display: none; }
       .pipe-arrow { display: none; }
@@ -197,9 +240,10 @@
       </a>
       <nav class="nav-links">
         <a href="#why" data-i18n="nav_why">Capabilities</a>
+        <a href="#proof" data-i18n="nav_proof">Preview</a>
         <a href="#compare" data-i18n="nav_compare">Modes</a>
         <a href="#architecture" data-i18n="nav_arch">Architecture</a>
-        <a href="#agents" data-i18n="nav_agents">AI &amp; MCP</a>
+        <a href="#agents" data-i18n="nav_agents">AI &amp; CLI</a>
         <a href="#limits" data-i18n="nav_limits">Limitations</a>
       </nav>
       <div class="lang-switch" role="tablist" aria-label="Language switcher">
@@ -217,17 +261,17 @@
       <h1 data-i18n="hero_title">Turn HTML into Professional PDF &amp; PowerPoint — Locally</h1>
       <p class="hero-sub" data-i18n="hero_sub">Pixel-perfect PDF. Editable PowerPoint. Hybrid when you need both. Native RTL. No cloud upload. No bundled browser.</p>
       <div class="badges">
-        <span class="badge">Vector PDF</span>
-        <span class="badge">2× Screenshot PDF</span>
-        <span class="badge">PPTX Exact</span>
-        <span class="badge">PPTX Editable</span>
-        <span class="badge hl">★ PPTX Hybrid</span>
-        <span class="badge">Preflight &amp; Fidelity Audit</span>
-        <span class="badge">Strict Offline Mode</span>
-        <span class="badge">MCP Server</span>
+        <span class="badge" data-i18n="b_vec">Vector PDF</span>
+        <span class="badge" data-i18n="b_2x">2× Screenshot PDF</span>
+        <span class="badge" data-i18n="b_ex">PPTX Exact</span>
+        <span class="badge" data-i18n="b_ed">PPTX Editable</span>
+        <span class="badge hl" data-i18n="b_hy">★ PPTX Hybrid</span>
+        <span class="badge" data-i18n="b_pf">Preflight &amp; Fidelity Audit</span>
+        <span class="badge" data-i18n="b_off">Strict Offline Mode</span>
+        <span class="badge" data-i18n="b_mcp">MCP Server</span>
       </div>
       <div class="ctas">
-        <a class="btn btn-primary" href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases" target="_blank" rel="noopener" data-i18n="cta_win">Download for Windows (~15–20 MB)</a>
+        <a class="btn btn-primary" href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/tag/v1.2.0" target="_blank" rel="noopener" data-i18n="cta_win">Download for Windows (14.4 MB)</a>
         <a class="btn btn-gold" href="./app/" data-i18n="cta_pwa">Open Web App (PWA)</a>
         <a class="btn btn-ghost" href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable" target="_blank" rel="noopener" data-i18n="cta_gh">View on GitHub</a>
       </div>
@@ -244,32 +288,32 @@
         </div>
         <div class="grid-3">
           <div class="card">
-            <span class="tag">PRIVACY</span>
+            <span class="tag" data-i18n="t_priv">PRIVACY</span>
             <h3 data-i18n="d1_t">Local-First &amp; Strict Offline</h3>
             <p data-i18n="d1_p">Source HTML and financial/enterprise data never leave your device. Enable --offline-strict to block external HTTP/HTTPS fetches via CDP and log every blocked URL.</p>
           </div>
           <div class="card">
-            <span class="tag">FOOTPRINT</span>
-            <h3 data-i18n="d2_t">Zero Bundled Browser (~15–20 MB)</h3>
+            <span class="tag" data-i18n="t_size">FOOTPRINT</span>
+            <h3 data-i18n="d2_t">Zero Bundled Browser (14.4 MB CI)</h3>
             <p data-i18n="d2_p">Drives your already-installed Google Chrome, Microsoft Edge, or Brave over CDP with pure-Python OOXML serialization and zero Playwright or LibreOffice bloat.</p>
           </div>
           <div class="card">
-            <span class="tag">PPTX</span>
+            <span class="tag" data-i18n="t_pptx">PPTX</span>
             <h3 data-i18n="d3_t">Three PowerPoint Fidelity Modes</h3>
             <p data-i18n="d3_p">Choose Exact 1:1 for locked board decks, Editable for native restyling, or Hybrid for glassmorphism/gradient slides with editable text, tables, and SVGs on top.</p>
           </div>
           <div class="card">
-            <span class="tag">QA</span>
+            <span class="tag" data-i18n="t_qa">QUALITY</span>
             <h3 data-i18n="d4_t">Preflight &amp; Fidelity Validation</h3>
             <p data-i18n="d4_p">Detects overflow, broken images, and failed web fonts before export, offers optional --auto-fit, and writes honest *.fidelity.json audit reports.</p>
           </div>
           <div class="card">
-            <span class="tag">RTL / BiDi</span>
+            <span class="tag" data-i18n="t_rtl">RTL / BiDi</span>
             <h3 data-i18n="d5_t">15-Scenario RTL Benchmark</h3>
             <p data-i18n="d5_p">Continuously tested across Persian, Arabic, mixed English runs, Eastern Arabic digits, punctuation, hyperlinks, nested dir spans, and RTL DrawingML tables.</p>
           </div>
           <div class="card">
-            <span class="tag">AUTOMATION</span>
+            <span class="tag" data-i18n="t_auto">AUTOMATION</span>
             <h3 data-i18n="d6_t">AI-Agent &amp; MCP Ready</h3>
             <p data-i18n="d6_p">Deterministic exit codes (0/1/2/3), --json, --batch, --watch, corporate .pptx templates, a zero-dependency stdio MCP Server, and ready-to-use SKILL.md.</p>
           </div>
@@ -277,12 +321,46 @@
       </div>
     </section>
 
-    <!-- 3. Exact vs Editable vs Hybrid -->
+    <!-- 3. Visual Proof / Product Preview -->
+    <section id="proof">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker" data-i18n="pr_kicker">Visual Proof</div>
+          <h2 data-i18n="pr_title">Real PowerPoint Renders &amp; Workflow Preview</h2>
+          <p data-i18n="pr_sub">Actual outputs exported with v1.2.0 and opened in desktop Microsoft PowerPoint — zero repair warnings, crisp backdrop layers, and native RTL tables.</p>
+        </div>
+        <div class="grid-3">
+          <figure class="proof-card" style="margin:0;">
+            <img src="assets/hybrid_glass_preview.png" alt="PowerPoint Hybrid Glassmorphism render" loading="lazy" />
+            <figcaption class="proof-meta">
+              <strong data-i18n="pr1_t">Hybrid Glassmorphism (PowerPoint Render)</strong>
+              <span data-i18n="pr1_p">Radial mesh glow &amp; blurred card isolated in HiDPI backdrop; white text stays natively editable on top.</span>
+            </figcaption>
+          </figure>
+          <figure class="proof-card" style="margin:0;">
+            <img src="assets/hybrid_rtl_table_preview.png" alt="PowerPoint Hybrid RTL DrawingML Table render" loading="lazy" />
+            <figcaption class="proof-meta">
+              <strong data-i18n="pr2_t">Native RTL Table (PowerPoint Render)</strong>
+              <span data-i18n="pr2_p">DrawingML &lt;a:tbl&gt; with rtl="1" column order, merged colspan="2" header, and safe LTR code token.</span>
+            </figcaption>
+          </figure>
+          <figure class="proof-card" style="margin:0;">
+            <img src="assets/demo.gif" alt="Html2Pdf workflow demo" loading="lazy" />
+            <figcaption class="proof-meta">
+              <strong data-i18n="pr3_t">Desktop Portable Workflow</strong>
+              <span data-i18n="pr3_p">Multilingual GUI (EN/FA/AR), Drag &amp; Drop onto EXE, and fast local CDP conversion.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. All Export Modes Comparison -->
     <section id="compare">
       <div class="container">
         <div class="sec-head">
           <div class="sec-kicker" data-i18n="cmp_kicker">Trade-Off Matrix</div>
-          <h2 data-i18n="cmp_title">Exact vs. Editable vs. Hybrid PowerPoint</h2>
+          <h2 data-i18n="cmp_title">PDF &amp; PowerPoint Modes Compared</h2>
           <p data-i18n="cmp_sub">Every strategy makes explicit engineering trade-offs — choose the right one per deliverable.</p>
         </div>
         <div class="tbl-wrap">
@@ -292,17 +370,31 @@
                 <th data-i18n="th_mode">Mode</th>
                 <th data-i18n="th_visual">Visual Fidelity</th>
                 <th data-i18n="th_edit">Editability</th>
-                <th data-i18n="th_tables">Tables &amp; SVGs</th>
+                <th data-i18n="th_tables">Tables, Links &amp; SVGs</th>
                 <th data-i18n="th_best">Best For</th>
               </tr>
             </thead>
             <tbody>
               <tr>
+                <td><strong>Vector PDF</strong></td>
+                <td data-i18n="c_pv_v">High (native vector &amp; fonts)</td>
+                <td data-i18n="c_pv_e">Selectable &amp; searchable text</td>
+                <td data-i18n="c_pv_t">Native vector graphics &amp; links</td>
+                <td data-i18n="c_pv_b">Academic papers, print reports &amp; @page A4</td>
+              </tr>
+              <tr>
+                <td><strong>2× Screenshot PDF</strong></td>
+                <td data-i18n="c_ps_v">100% browser-identical (2× HiDPI)</td>
+                <td data-i18n="c_ps_e">Rasterized image pages</td>
+                <td data-i18n="c_ps_t">Flattened into crisp page image</td>
+                <td data-i18n="c_ps_b">Heavy Canvas/WebGL &amp; CSS-filter decks</td>
+              </tr>
+              <tr>
                 <td><strong>pptx-exact</strong></td>
                 <td data-i18n="c_ex_v">100% browser-identical (2× HiDPI)</td>
-                <td data-i18n="c_ex_e">Speaker Notes + clickable link hotspots</td>
+                <td data-i18n="c_ex_e">Speaker Notes + link hotspots</td>
                 <td data-i18n="c_ex_t">Flattened into slide image</td>
-                <td data-i18n="c_ex_b">Locked final board decks</td>
+                <td data-i18n="c_ex_b">Locked final board presentations</td>
               </tr>
               <tr>
                 <td><strong>pptx-editable</strong></td>
@@ -313,9 +405,9 @@
               </tr>
               <tr class="hl-row">
                 <td><strong>★ pptx-hybrid</strong></td>
-                <td data-i18n="c_hy_v">Very High (separated HiDPI backdrop &amp; selective fallback)</td>
+                <td data-i18n="c_hy_v">Very High (separated backdrop &amp; selective fallback)</td>
                 <td data-i18n="c_hy_e">Native text, tables, links, notes, simple SVGs</td>
-                <td data-i18n="c_hy_t">Native &lt;a:tbl&gt; (RTL) + svgBlip; complex SVG/Canvas → 2× PNG</td>
+                <td data-i18n="c_hy_t">Native RTL &lt;a:tbl&gt; + svgBlip; complex SVG/Canvas → 2× PNG</td>
                 <td data-i18n="c_hy_b">Modern AI-generated CSS decks &amp; client handoff</td>
               </tr>
             </tbody>
@@ -324,7 +416,7 @@
       </div>
     </section>
 
-    <!-- 4. How Hybrid & Preflight Work -->
+    <!-- 5. How Hybrid & Preflight Work -->
     <section id="architecture">
       <div class="container">
         <div class="sec-head">
@@ -333,24 +425,24 @@
           <p data-i18n="arch_sub">The OOXML builder consumes a selector-independent RenderNode tree — not fragile hard-coded CSS classes.</p>
         </div>
         <div class="pipeline">
-          <div class="pipe-step">HTML / CSS / MD<small>.slide or @page</small></div>
+          <div class="pipe-step"><span data-i18n="p1_t">HTML / CSS / MD</span><small data-i18n="p1_s">.slide or @page</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Chrome / Edge CDP<small>Local render + Fetch guard</small></div>
+          <div class="pipe-step"><span data-i18n="p2_t">Chrome / Edge CDP</span><small data-i18n="p2_s">Local render + Fetch guard</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Preflight<small>Overflow, assets, fonts</small></div>
+          <div class="pipe-step"><span data-i18n="p3_t">Preflight</span><small data-i18n="p3_s">Overflow, assets, fonts</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Capability Classifier<small>RenderNode IR</small></div>
+          <div class="pipe-step"><span data-i18n="p4_t">Capability Classifier</span><small data-i18n="p4_s">RenderNode IR</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Hybrid Strategy<small>Native + Backdrop/Raster</small></div>
+          <div class="pipe-step"><span data-i18n="p5_t">Hybrid Strategy</span><small data-i18n="p5_s">Native + Backdrop/Raster</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">OOXML Builder<small>+ optional .pptx template</small></div>
+          <div class="pipe-step"><span data-i18n="p6_t">OOXML Builder</span><small data-i18n="p6_s">+ optional .pptx template</small></div>
           <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Fidelity Audit<small>*.fidelity.json</small></div>
+          <div class="pipe-step"><span data-i18n="p7_t">Fidelity Audit</span><small data-i18n="p7_s">*.fidelity.json</small></div>
         </div>
       </div>
     </section>
 
-    <!-- 5. AI-Generated HTML & Coding Agents -->
+    <!-- 6. AI Workflows, Interactive CLI Builder & Spec-Compliant Prompts -->
     <section id="agents">
       <div class="container">
         <div class="sec-head">
@@ -358,49 +450,69 @@
           <h2 data-i18n="ag_title">Built for AI-Generated HTML &amp; Coding Agents</h2>
           <p data-i18n="ag_sub">LLMs produce far richer layouts in HTML/CSS than in direct binary PPTX scripts. Close the loop locally via CLI, MCP, or SKILL.md (independent compatible tooling; no official partnerships implied).</p>
         </div>
-        <div class="pipeline" style="margin-bottom:20px;">
-          <div class="pipe-step">AI / Coding Agent<small>ChatGPT · Claude · Gemini · Antigravity · Cursor · Copilot</small></div>
-          <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Compliant HTML/CSS<small>HTML_AUTHORING_SPEC.md</small></div>
-          <span class="pipe-arrow">→</span>
-          <div class="pipe-step">Html2Pdf &amp; PPTX<small>CLI / stdio MCP / Skill</small></div>
-          <span class="pipe-arrow">→</span>
-          <div class="pipe-step">PDF / PPTX + Audit<small>Self-correct via JSON</small></div>
-        </div>
-        <div class="grid-3">
-          <div class="card">
-            <h3 data-i18n="sc1_t">Financial &amp; Executive Reports</h3>
-            <p data-i18n="sc1_p">Generate KPI dashboards and board decks locally, validate zero overflow, apply a corporate .pptx Slide Master, and export without uploading confidential numbers.</p>
-          </div>
-          <div class="card">
-            <h3 data-i18n="sc2_t">Academic Papers &amp; Theses</h3>
-            <p data-i18n="sc2_p">Write A4 @page documents in Persian, Arabic, or English with crisp web typography and export directly to searchable Vector PDF.</p>
-          </div>
-          <div class="card">
-            <h3 data-i18n="sc3_t">Automated CI &amp; MCP Loops</h3>
-            <p data-i18n="sc3_p">Connect via local stdio MCP (preflight_html, convert_html, inspect_fidelity) or --batch / --watch / --strict in scripts.</p>
-          </div>
-        </div>
-        <pre class="codebox"><code># Closed-loop CLI validation &amp; Hybrid export
-Html2Pdf.exe deck.html --preflight-only --strict --json --cli
-Html2Pdf.exe deck.html -o deck.pptx --format pptx-hybrid --validate --offline-strict --template corp.pptx --json --cli
 
-# Start zero-dependency stdio MCP Server
-Html2Pdf.exe --mcp</code></pre>
+        <div class="pipeline" style="margin-bottom:18px;">
+          <div class="pipe-step"><span data-i18n="aw1_t">AI / Coding Agent</span><small data-i18n="aw1_s">ChatGPT · Claude · Gemini · Antigravity · Cursor</small></div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step"><span data-i18n="aw2_t">Compliant HTML/CSS</span><small data-i18n="aw2_s">HTML_AUTHORING_SPEC.md</small></div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step"><span data-i18n="aw3_t">Html2Pdf &amp; PPTX</span><small data-i18n="aw3_s">CLI / stdio MCP / Skill</small></div>
+          <span class="pipe-arrow">→</span>
+          <div class="pipe-step"><span data-i18n="aw4_t">PDF / PPTX + Audit</span><small data-i18n="aw4_s">Self-correct via JSON</small></div>
+        </div>
+
+        <!-- Interactive CLI & MCP Builder -->
+        <div class="panel-box">
+          <div class="code-head">
+            <strong style="color:#fff;font-size:15px;" data-i18n="cli_title">Interactive CLI &amp; MCP Command Builder</strong>
+            <button type="button" class="copy-btn" id="copyCliBtn" data-i18n="btn_copy">Copy</button>
+          </div>
+          <div class="pill-row" id="cliModes">
+            <button type="button" class="pill-btn active" data-mode="pptx-hybrid">PPTX Hybrid ★</button>
+            <button type="button" class="pill-btn" data-mode="vector">Vector PDF</button>
+            <button type="button" class="pill-btn" data-mode="screenshot">2× PDF</button>
+            <button type="button" class="pill-btn" data-mode="pptx-exact">PPTX Exact</button>
+            <button type="button" class="pill-btn" data-mode="pptx-editable">PPTX Editable</button>
+            <button type="button" class="pill-btn" data-mode="preflight">Preflight</button>
+            <button type="button" class="pill-btn" data-mode="mcp">MCP Server</button>
+          </div>
+          <div class="toggle-row" id="cliFlags">
+            <label class="toggle-chip"><input type="checkbox" value="--validate" checked /> <code>--validate</code></label>
+            <label class="toggle-chip"><input type="checkbox" value="--offline-strict" /> <code>--offline-strict</code></label>
+            <label class="toggle-chip"><input type="checkbox" value="--auto-fit" /> <code>--auto-fit</code></label>
+            <label class="toggle-chip"><input type="checkbox" value='--template "corporate.pptx"' /> <code>--template</code></label>
+            <label class="toggle-chip"><input type="checkbox" value="--json" checked /> <code>--json</code></label>
+          </div>
+          <pre class="codebox" id="cliOutput"></pre>
+        </div>
+
+        <!-- Copyable Spec-Compliant AI Starter Prompts -->
+        <div class="panel-box">
+          <div class="code-head">
+            <strong style="color:#fff;font-size:15px;" data-i18n="prm_title">Copyable AI Starter Prompts (HTML_AUTHORING_SPEC.md)</strong>
+            <button type="button" class="copy-btn" id="copyPromptBtn" data-i18n="btn_copy">Copy Prompt</button>
+          </div>
+          <div class="pill-row" id="promptTabs">
+            <button type="button" class="pill-btn active" data-prompt="deck" data-i18n="pt_deck">Executive Slide Deck</button>
+            <button type="button" class="pill-btn" data-prompt="kpi" data-i18n="pt_kpi">Financial / KPI Dashboard</button>
+            <button type="button" class="pill-btn" data-prompt="paper" data-i18n="pt_paper">Academic Paper (@page A4)</button>
+          </div>
+          <pre class="codebox" id="promptOutput"></pre>
+        </div>
       </div>
     </section>
 
-    <!-- 6. Security & Strict Offline -->
+    <!-- 7. Security & Honest Scope -->
     <section id="security">
       <div class="container">
         <div class="grid-2">
           <div class="card">
-            <span class="tag">SECURITY &amp; PRIVACY</span>
+            <span class="tag" data-i18n="t_sec">SECURITY &amp; PRIVACY</span>
             <h3 data-i18n="sec_t">Local-First with Strict Offline Mode</h3>
             <p data-i18n="sec_p">All rendering runs on your machine using a temporary headless browser profile. Passing --offline-strict enables CDP Fetch interception to block external http:// and https:// requests while keeping file://, data:, and blob: resources working — and lists every blocked external URL in the report.</p>
           </div>
           <div class="card">
-            <span class="tag">HONEST SCOPE</span>
+            <span class="tag" data-i18n="t_hon">HONEST SCOPE</span>
             <h3 data-i18n="hon_t">Precise Verification, Not Fake Scores</h3>
             <p data-i18n="hon_p">Every *.fidelity.json clearly distinguishes Structural Editability Score (ratio of native OOXML content nodes) from pixel diffing. Because desktop PowerPoint is not invoked silently in the background, pixel_similarity_score is reported honestly as null.</p>
           </div>
@@ -408,7 +520,7 @@ Html2Pdf.exe --mcp</code></pre>
       </div>
     </section>
 
-    <!-- 7. Transparent Limitations -->
+    <!-- 8. Transparent Limitations -->
     <section id="limits">
       <div class="container">
         <div class="sec-head">
@@ -417,12 +529,12 @@ Html2Pdf.exe --mcp</code></pre>
           <p data-i18n="lim_sub">Instead of silently dropping unsupported CSS features, Hybrid mode preserves them at crisp 2× HiDPI raster while keeping surrounding text, tables, and links natively editable.</p>
         </div>
         <div class="lim-list">
-          <div class="lim-item"><strong>WebGL &amp; &lt;canvas&gt; Charts:</strong> Chart.js / ECharts canvas layers captured as crisp 2× PNG regions.</div>
-          <div class="lim-item"><strong>CSS Filters &amp; Glassmorphism:</strong> <code>filter</code> and <code>backdrop-filter: blur(...)</code> isolated into a clean backdrop layer.</div>
-          <div class="lim-item"><strong>Masks, Clip-Paths &amp; Blend Modes:</strong> Complex polygon <code>clip-path</code>, <code>mask-image</code>, and <code>mix-blend-mode</code>.</div>
-          <div class="lim-item"><strong>Multi-Layer / Conic / Radial Gradients:</strong> Preserved cleanly in the backdrop layer behind native editable text.</div>
-          <div class="lim-item"><strong>Complex Inline SVGs:</strong> SVGs with <code>&lt;filter&gt;</code>, <code>&lt;mask&gt;</code>, animations, <code>&lt;foreignObject&gt;</code>, or &gt;120 elements (simple SVGs embed natively via <code>svgBlip</code>).</div>
-          <div class="lim-item"><strong>Font Embedding &amp; PDF/A Boundaries:</strong> Binary font subset embedding is omitted to keep the portable build compact (use <code>--font-fallback</code> offline); <code>--pdf-archival</code> writes XMP metadata only (not full PDF/A-2b certification).</div>
+          <div class="lim-item"><strong data-i18n="l1_t">WebGL &amp; &lt;canvas&gt; Charts</strong><span data-i18n="l1_p">Chart.js / ECharts canvas layers are captured as crisp 2× PNG regions.</span></div>
+          <div class="lim-item"><strong data-i18n="l2_t">CSS Filters &amp; Glassmorphism</strong><span data-i18n="l2_p">filter and backdrop-filter: blur(...) are isolated into a clean backdrop layer behind editable text.</span></div>
+          <div class="lim-item"><strong data-i18n="l3_t">Masks, Clip-Paths &amp; Blend Modes</strong><span data-i18n="l3_p">Complex polygon clip-path, mask-image, and mix-blend-mode effects.</span></div>
+          <div class="lim-item"><strong data-i18n="l4_t">Multi-Layer / Conic / Radial Gradients</strong><span data-i18n="l4_p">Preserved accurately in the backdrop layer beneath native editable textboxes.</span></div>
+          <div class="lim-item"><strong data-i18n="l5_t">Complex Inline SVGs</strong><span data-i18n="l5_p">SVGs with filters, masks, animations, foreignObject, or &gt;120 elements (simple SVGs embed natively via svgBlip).</span></div>
+          <div class="lim-item"><strong data-i18n="l6_t">Font Embedding &amp; PDF/A Boundaries</strong><span data-i18n="l6_p">Binary font subset embedding is omitted to keep the 14.4 MB build compact (use --font-fallback offline); --pdf-archival writes XMP metadata only (not full PDF/A-2b certification).</span></div>
         </div>
       </div>
     </section>
@@ -430,128 +542,169 @@ Html2Pdf.exe --mcp</code></pre>
 
   <footer>
     <div class="container">
-      Html2Pdf &amp; PPTX Portable v1.2.0 · MIT License ·
-      <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable">GitHub</a> ·
-      <a href="./app/">Web App (PWA)</a> ·
-      <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/docs/HTML_AUTHORING_SPEC.md">HTML Spec</a> ·
-      <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/docs/RTL_BENCHMARK.md">RTL Benchmark</a>
+      <div data-i18n="footer_meta">Html2Pdf &amp; PPTX Portable v1.2.0 · MIT License · Local-First Chrome/Edge CDP</div>
+      <div class="footer-links">
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/tag/v1.2.0" target="_blank" rel="noopener" data-i18n="f_rel">Releases</a>
+        <a href="./app/" data-i18n="f_pwa">Web App (PWA)</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/README.md" target="_blank" rel="noopener" data-i18n="f_en">README (EN)</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/README.fa.md" target="_blank" rel="noopener" data-i18n="f_fa">راهنمای فارسی</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/README.ar.md" target="_blank" rel="noopener" data-i18n="f_ar">الدليل العربي</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/docs/HTML_AUTHORING_SPEC.md" target="_blank" rel="noopener" data-i18n="f_spec">HTML Spec</a>
+        <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/docs/RTL_BENCHMARK.md" target="_blank" rel="noopener" data-i18n="f_rtl">RTL Benchmark</a>
+      </div>
     </div>
   </footer>
 
   <script>
+    const PROMPTS = {
+      en: {
+        deck: `Create a single self-contained HTML presentation compliant with Html2Pdf & PPTX Portable (HTML_AUTHORING_SPEC.md).
+- Wrap each slide in <section class="slide"> (first slide gets class="slide active"), sized 1536x864px, box-sizing: border-box, padding: 56px 72px, overflow: hidden.
+- Add speaker notes with data-notes="..." on each <section class="slide">.
+- Keep body text, headings, and semantic <table> elements native. Add data-export="raster" only on intricate CSS badges/diagrams.
+- Wrap inline English/code tokens in <span dir="ltr">...</span> if using RTL (dir="rtl" lang="fa" or "ar").
+- Output clean, printable HTML/CSS with no external broken assets.`,
+        kpi: `Create a single self-contained HTML executive KPI & financial dashboard deck compliant with HTML_AUTHORING_SPEC.md.
+- Use 1536x864px .slide sections with generous safe margins (48px+) and zero vertical overflow.
+- Use semantic <table> (thead/tbody/th/td) for financial summaries so they convert to native OOXML <a:tbl> tables.
+- Use crisp inline <svg> (simple icons, no filters) or <canvas> charts for visualizations.
+- Add data-notes="..." summarizing key executive takeaways on every slide.`,
+        paper: `Create a single self-contained HTML academic paper/report formatted for @page A4 PDF export.
+- Omit .slide classes so document mode activates automatically.
+- Include @page { size: A4; margin: 18mm; } and clean page-break rules (break-inside: avoid on figures/tables).
+- Use semantic headings (h1-h3), clean bibliography list, and native HTML tables.
+- If writing Persian/Arabic, set <html dir="rtl" lang="fa"> (or "ar") and wrap formulas/English citations in dir="ltr".`
+      },
+      fa: {
+        deck: `یک ارائه HTML تک‌فایل و استاندارد مطابق HTML_AUTHORING_SPEC.md برای Html2Pdf & PPTX Portable تولید کن.
+- هر اسلاید را درون <section class="slide"> (اسلاید اول با کلاس active) با ابعاد 1536x864px، box-sizing: border-box، padding: 56px 72px و overflow: hidden قرار بده.
+- یادداشت سخنران را با صفت data-notes="..." روی هر اسلاید اضافه کن.
+- زبان سند را dir="rtl" lang="fa" بگذار و عبارات انگلیسی یا کد را داخل <span dir="ltr">...</span> قرار بده.
+- متن‌ها، تیترها و جداول <table> را استاندارد نگه دار و فقط روی نشان‌های پیچیده data-export="raster" بگذار.
+- هیچ تصویر یا منبع خارجی خراب استفاده نکن.`,
+        kpi: `یک داشبورد مالی و KPI اسلایدی تک‌فایل مطابق HTML_AUTHORING_SPEC.md بساز.
+- از اسلایدهای 1536x864px با حاشیه امن حداقل 48px و بدون سرریز عمودی استفاده کن.
+- جداول آماری و مالی را با <table> استاندارد (thead/tbody/th/td) و dir="rtl" بساز تا در پاورپوینت به جدول بومی <a:tbl> تبدیل شوند.
+- برای آیکن‌ها از SVG ساده (بدون filter) و برای نمودارها از <canvas> یا SVG تمیز استفاده کن.
+- خلاصه مدیریتی هر اسلاید را در data-notes="..." بنویس.`,
+        paper: `یک مقاله یا گزارش علمی HTML تک‌فایل مناسب خروجی PDF برداری A4 تولید کن.
+- هیچ کلاس .slide قرار نده تا حالت Document به‌صورت خودکار فعال شود.
+- قانون @page { size: A4; margin: 18mm; } و break-inside: avoid روی جداول و شکل‌ها را لحاظ کن.
+- از <html dir="rtl" lang="fa"> استفاده کن و ارجاعات انگلیسی و فرمول‌ها را در dir="ltr" بگذار.`
+      },
+      ar: {
+        deck: `أنشئ عرضاً تقديمياً HTML مستقلاً ومتوافقاً مع HTML_AUTHORING_SPEC.md لأداة Html2Pdf & PPTX Portable.
+- ضع كل شريحة داخل <section class="slide"> (الأولى مع active) بأبعاد 1536x864px و box-sizing: border-box و padding: 56px 72px و overflow: hidden.
+- أضف ملاحظات المحاضر عبر data-notes="..." على كل شريحة.
+- استخدم dir="rtl" lang="ar" ولف العبارات الإنجليزية والأكواد داخل <span dir="ltr">...</span>.
+- أبقِ النصوص والجداول <table> قياسية، وأضف data-export="raster" فقط على العناصر الزخرفية المعقدة.`,
+        kpi: `أنشئ لوحة مؤشرات مالية و KPI على شكل شرائح HTML مستقلة متوافقة مع HTML_AUTHORING_SPEC.md.
+- استخدم شرائح 1536x864px بهوامش آمنة لا تقل عن 48px ودون تجاوز رأسي.
+- استخدم جداول <table> دلالية (thead/tbody/th/td) مع dir="rtl" لتحويلها إلى جداول OOXML أصلية.
+- أضف ملخصاً تنفيذياً لكل شريحة داخل data-notes="...".`,
+        paper: `أنشئ ورقة بحثية أو تقريراً HTML مستقلاً ومهيأً لتصدير PDF متجهي بمقاس A4.
+- لا تستخدم الفئة .slide حتى يعمل وضع المستند تلقائياً.
+- أضف @page { size: A4; margin: 18mm; } و break-inside: avoid للجداول والأشكال.
+- اضبط <html dir="rtl" lang="ar"> ولف المراجع الإنجليزية والصيغ الرياضية داخل dir="ltr".`
+      }
+    };
+
     const I18N = {
       en: { dir: "ltr" },
       fa: {
         dir: "rtl",
-        nav_why: "قابلیت‌ها",
-        nav_compare: "حالت‌ها",
-        nav_arch: "معماری",
-        nav_agents: "AI و MCP",
-        nav_limits: "محدودیت‌ها",
+        nav_why: "قابلیت‌ها", nav_proof: "پیش‌نمایش", nav_compare: "حالت‌ها", nav_arch: "معماری", nav_agents: "AI و CLI", nav_limits: "محدودیت‌ها",
         eyebrow: "موتور محلی رندر و خروجی HTML",
         hero_title: "تبدیل HTML به PDF و PowerPoint حرفه‌ای — کاملاً محلی",
         hero_sub: "PDF برداری دقیق. PowerPoint قابل ویرایش. حالت ترکیبی Hybrid وقتی هر دو را می‌خواهید. پشتیبانی بومی RTL. بدون آپلود ابری و بدون مرورگر همراه.",
-        cta_win: "دانلود برای ویندوز (~۱۵ تا ۲۰ مگابایت)",
-        cta_pwa: "اجرای نسخه وب (PWA)",
-        cta_gh: "مشاهده در گیت‌هاب",
+        b_vec: "PDF برداری", b_2x: "PDF اسکرین‌شات 2×", b_ex: "PPTX دقیق", b_ed: "PPTX لایه‌باز", b_hy: "★ PPTX ترکیبی", b_pf: "Preflight و ممیزی", b_off: "آفلاین سخت‌گیرانه", b_mcp: "سرور MCP",
+        cta_win: "دانلود برای ویندوز (14.4 MB)", cta_pwa: "اجرای نسخه وب (PWA)", cta_gh: "مشاهده در گیت‌هاب",
         hero_principle: "تا جای ممکن قابل ویرایش؛ هر جا لازم باشد دقیقاً مطابق مرورگر.",
-        why_kicker: "تفاوت‌های مهندسی",
-        why_title: "چرا این موتور متفاوت است؟",
-        why_sub: "یک موتور رندر محلی قطعی و سبک — نه یک اسکریپت شکننده با ۲۰۰ مگابایت مرورگر همراه.",
-        d1_t: "محلی‌محور با حالت آفلاین سخت‌گیرانه",
-        d1_p: "فایل HTML و داده‌های حساس شما از سیستم خارج نمی‌شوند. با --offline-strict درخواست‌های خارجی در CDP مسدود و ثبت می‌شوند.",
-        d2_t: "بدون مرورگر همراه (~۱۵ تا ۲۰ مگابایت)",
-        d2_p: "مستقیماً از Chrome یا Edge نصب‌شده روی سیستم استفاده می‌کند و خروجی PPTX را با پایتون خالص می‌سازد.",
-        d3_t: "سه استراتژی خروجی PowerPoint",
-        d3_p: "دقیق ۱:۱ برای ارائه نهایی، لایه‌باز برای ویرایش کامل، یا Hybrid برای افکت‌های مدرن همراه با متن و جدول قابل ویرایش.",
-        d4_t: "بررسی Preflight و ممیزی وفاداری",
-        d4_p: "تشخیص سرریز اسلاید، تصاویر خراب و فونت‌های ناموفق پیش از خروجی همراه با گزارش *.fidelity.json.",
-        d5_t: "بنچمارک ۱۵ سناریویی RTL",
-        d5_p: "تست خودکار فارسی، عربی، متن ترکیبی انگلیسی، اعداد، علائم نگارشی، لینک‌ها و جداول راست‌به‌چپ.",
-        d6_t: "آماده برای ایجنت‌های AI و MCP",
-        d6_p: "کدهای خروج قطعی (0/1/2/3)، خروجی --json، تبدیل گروهی --batch، حالت --watch، قالب سازمانی و سرور stdio MCP.",
-        cmp_kicker: "ماتریس مقایسه",
-        cmp_title: "مقایسه Exact، Editable و Hybrid",
-        cmp_sub: "هر استراتژی مصالحه مهندسی مشخصی دارد — بسته به نیاز پروژه انتخاب کنید.",
-        th_mode: "حالت", th_visual: "وفاداری بصری", th_edit: "ویرایش‌پذیری", th_tables: "جداول و SVG", th_best: "بهترین کاربرد",
-        c_ex_v: "۱۰۰٪ مطابق مرورگر (2x)", c_ex_e: "یادداشت سخنران + لینک فعال", c_ex_t: "تبدیل‌شده به تصویر اسلاید", c_ex_b: "ارائه‌های نهایی بدون تغییر چیدمان",
+        why_kicker: "تفاوت‌های مهندسی", why_title: "چرا این موتور متفاوت است؟", why_sub: "یک موتور رندر محلی قطعی و سبک — نه یک اسکریپت شکننده با ۲۰۰ مگابایت مرورگر همراه.",
+        t_priv: "حریم خصوصی", t_size: "حجم فایل", t_pptx: "پاورپوینت", t_qa: "کیفیت و سنجش", t_rtl: "فارسی و عربی", t_auto: "اتوماسیون",
+        d1_t: "محلی‌محور با حالت آفلاین سخت‌گیرانه", d1_p: "فایل HTML و داده‌های مالی/سازمانی از سیستم خارج نمی‌شوند. با --offline-strict درخواست‌های خارجی در CDP مسدود و ثبت می‌شوند.",
+        d2_t: "بدون مرورگر همراه (14.4 MB در CI)", d2_p: "مستقیماً از Chrome یا Edge نصب‌شده روی سیستم استفاده می‌کند و خروجی PPTX را با پایتون خالص می‌سازد.",
+        d3_t: "سه استراتژی خروجی PowerPoint", d3_p: "دقیق ۱:۱ برای ارائه نهایی، لایه‌باز برای ویرایش کامل، یا Hybrid برای افکت‌های مدرن همراه با متن و جدول قابل ویرایش.",
+        d4_t: "بررسی Preflight و ممیزی وفاداری", d4_p: "تشخیص سرریز اسلاید، تصاویر خراب و فونت‌های بارگذاری‌نشده پیش از خروجی همراه با گزارش *.fidelity.json.",
+        d5_t: "بنچمارک ۱۵ سناریویی RTL", d5_p: "تست خودکار فارسی، عربی، متن ترکیبی انگلیسی، اعداد، علائم نگارشی، لینک‌ها و جداول راست‌به‌چپ.",
+        d6_t: "آماده برای ایجنت‌های AI و MCP", d6_p: "کدهای خروج قطعی (0/1/2/3)، خروجی --json، تبدیل گروهی --batch، حالت --watch، قالب سازمانی و سرور stdio MCP.",
+        pr_kicker: "گواه بصری واقعی", pr_title: "خروجی واقعی پاورپوینت و پیش‌نمایش محیط کار", pr_sub: "تصاویر واقعی تولیدشده با نسخه v1.2.0 و بازشده در Microsoft PowerPoint دسکتاپ — بدون خطای Repair.",
+        pr1_t: "Glassmorphism ترکیبی (رندر واقعی PowerPoint)", pr1_p: "هاله رادیال و کارت شیشه‌ای محو در پس‌زمینه 2×؛ متن سفید کاملاً بومی و قابل ویرایش روی آن.",
+        pr2_t: "جدول RTL بومی (رندر واقعی PowerPoint)", pr2_p: "جدول DrawingML با rtl=\"1\"، هدر ادغام‌شده colspan=\"2\" و حفظ صحیح عبارت لاتین.",
+        pr3_t: "گردش کار نسخه پرتابل دسکتاپ", pr3_p: "رابط گرافیکی سه‌زبانه (EN/FA/AR)، کشیدن و رها کردن روی EXE و رندر سریع محلی با CDP.",
+        cmp_kicker: "ماتریس مقایسه", cmp_title: "مقایسه تمام حالت‌های PDF و PowerPoint", cmp_sub: "هر استراتژی مصالحه مهندسی مشخصی دارد — بسته به خروجی موردنیاز انتخاب کنید.",
+        th_mode: "حالت", th_visual: "وفاداری بصری", th_edit: "ویرایش‌پذیری", th_tables: "جداول، لینک‌ها و SVG", th_best: "بهترین کاربرد",
+        c_pv_v: "بالا (برداری و فونت اصلی)", c_pv_e: "متن قابل انتخاب و جست‌وجو", c_pv_t: "گرافیک برداری و لینک فعال", c_pv_b: "مقالات علمی، گزارش چاپی و @page A4",
+        c_ps_v: "۱۰۰٪ مطابق مرورگر (2×)", c_ps_e: "صفحات تصویری (رستر)", c_ps_t: "تبدیل‌شده به تصویر شارپ", c_ps_b: "ارائه‌های سنگین با Canvas/WebGL و فیلتر",
+        c_ex_v: "۱۰۰٪ مطابق مرورگر (2×)", c_ex_e: "یادداشت سخنران + لینک فعال", c_ex_t: "تبدیل‌شده به تصویر اسلاید", c_ex_b: "ارائه‌های نهایی بدون تغییر چیدمان",
         c_ed_v: "خوب (اشکال و گرادیان بومی)", c_ed_e: "متن، شکل، تصویر و یادداشت بومی", c_ed_t: "جدول <a:tbl> + بردار svgBlip", c_ed_b: "ویرایش دستی و بازطراحی کامل",
-        c_hy_v: "بسیار بالا (پس‌زمینه جداشده + رستر انتخابی)", c_hy_e: "متن، جدول، لینک و SVG ساده بومی", c_hy_t: "جدول RTL بومی + svgBlip؛ نمودارها 2x PNG", c_hy_b: "ارائه‌های مدرن هوش مصنوعی",
-        arch_kicker: "خط لوله پردازش",
-        arch_title: "معماری Hybrid و Preflight چگونه کار می‌کند؟",
-        arch_sub: "سازنده OOXML روی درخت مستقل RenderNode کار می‌کند نه کلاس‌های CSS ثابت.",
-        ag_kicker: "جریان کار سازگار با هوش مصنوعی",
-        ag_title: "ساخته‌شده برای HTML تولیدی AI و ایجنت‌های کدنویسی",
-        ag_sub: "مدل‌های زبانی در HTML/CSS خروجی بسیار دقیق‌تری می‌دهند. چرخه را محلی با CLI، MCP یا SKILL.md ببندید.",
-        sc1_t: "گزارش‌های مالی و مدیریتی",
-        sc1_p: "داشبورد و اسلاید مدیریتی بسازید، سرریز را چک کنید، قالب شرکتی .pptx اعمال کنید و بدون آپلود خروجی بگیرید.",
-        sc2_t: "مقالات علمی و پایان‌نامه",
-        sc2_p: "اسناد A4 فارسی و انگلیسی با @page بسازید و PDF برداری قابل جست‌وجو بگیرید.",
-        sc3_t: "اتوماسیون CI و حلقه‌های MCP",
-        sc3_p: "اتصال مستقیم به سرور stdio MCP با ابزارهای preflight_html، convert_html و inspect_fidelity.",
-        sec_t: "محلی‌محور با حالت آفلاین سخت‌گیرانه",
-        sec_p: "تمام رندر روی دستگاه شما انجام می‌شود. با --offline-strict درخواست‌های خارجی مسدود و در گزارش فهرست می‌شوند.",
-        hon_t: "سنجش صادقانه، بدون اعداد ساختگی",
-        hon_p: "گزارش *.fidelity.json امتیاز ویرایش‌پذیری ساختاری را از مقایسه پیکسلی جدا می‌کند و pixel_similarity_score را صادقانه null گزارش می‌دهد.",
-        lim_kicker: "شفافیت مهندسی",
-        lim_title: "چه مواردی رستر باقی می‌مانند؟",
-        lim_sub: "به‌جای حذف بی‌صدا یا خراب‌کردن ظاهر، افکت‌های پشتیبانی‌نشده در OOXML با رستر باکیفیت 2x یا لایه پس‌زمینه حفظ می‌شوند."
+        c_hy_v: "بسیار بالا (پس‌زمینه جداشده + رستر انتخابی)", c_hy_e: "متن، جدول، لینک و SVG ساده بومی", c_hy_t: "جدول RTL بومی + svgBlip؛ نمودارها 2× PNG", c_hy_b: "ارائه‌های مدرن هوش مصنوعی",
+        arch_kicker: "خط لوله پردازش", arch_title: "معماری Hybrid و Preflight چگونه کار می‌کند؟", arch_sub: "سازنده OOXML روی درخت مستقل RenderNode کار می‌کند نه کلاس‌های CSS ثابت.",
+        p1_t: "HTML / CSS / MD", p1_s: ".slide یا @page", p2_t: "Chrome / Edge CDP", p2_s: "رندر محلی + Fetch guard", p3_t: "Preflight", p3_s: "سرریز، تصاویر، فونت", p4_t: "طبقه‌بند قابلیت", p4_s: "مدل RenderNode IR", p5_t: "استراتژی Hybrid", p5_s: "بومی + پس‌زمینه/رستر", p6_t: "سازنده OOXML", p6_s: "+ قالب .pptx اختیاری", p7_t: "ممیزی وفاداری", p7_s: "*.fidelity.json",
+        ag_kicker: "جریان کار سازگار با هوش مصنوعی", ag_title: "ساخته‌شده برای HTML تولیدی AI و ایجنت‌های کدنویسی", ag_sub: "مدل‌های زبانی در HTML/CSS خروجی بسیار دقیق‌تری می‌دهند. چرخه را محلی با CLI، MCP یا SKILL.md ببندید (بدون ادعای همکاری رسمی).",
+        aw1_t: "مدل / ایجنت AI", aw1_s: "ChatGPT · Claude · Gemini · Antigravity · Cursor", aw2_t: "HTML/CSS استاندارد", aw2_s: "HTML_AUTHORING_SPEC.md", aw3_t: "Html2Pdf & PPTX", aw3_s: "CLI / stdio MCP / Skill", aw4_t: "PDF / PPTX + ممیزی", aw4_s: "اصلاح خودکار با JSON",
+        cli_title: "سازنده تعاملی دستور CLI و MCP", prm_title: "پرامپت‌های آماده هوش مصنوعی (مطابق HTML_AUTHORING_SPEC.md)",
+        pt_deck: "ارائه اسلایدی مدیریتی", pt_kpi: "داشبورد مالی و KPI", pt_paper: "مقاله علمی (@page A4)", btn_copy: "کپی",
+        t_sec: "امنیت و حریم خصوصی", t_hon: "سنجش صادقانه",
+        sec_t: "محلی‌محور با حالت آفلاین سخت‌گیرانه", sec_p: "تمام رندر روی دستگاه شما انجام می‌شود. با --offline-strict درخواست‌های خارجی http/https مسدود و در گزارش فهرست می‌شوند.",
+        hon_t: "سنجش صادقانه، بدون اعداد ساختگی", hon_p: "گزارش *.fidelity.json امتیاز ویرایش‌پذیری ساختاری را از مقایسه پیکسلی جدا می‌کند و pixel_similarity_score را صادقانه null گزارش می‌دهد.",
+        lim_kicker: "شفافیت مهندسی", lim_title: "چه مواردی رستر باقی می‌مانند؟", lim_sub: "به‌جای حذف بی‌صدا یا خراب‌کردن ظاهر، افکت‌های پشتیبانی‌نشده در OOXML با رستر باکیفیت 2× یا لایه پس‌زمینه حفظ می‌شوند.",
+        l1_t: "نمودارهای WebGL و <canvas>", l1_p: "نمودارهای Chart.js و ECharts به‌صورت PNG شارپ 2× حفظ می‌شوند.",
+        l2_t: "فیلترهای CSS و حالت شیشه‌ای", l2_p: "filter و backdrop-filter در لایه پس‌زمینه جداشده پشت متن قابل ویرایش قرار می‌گیرند.",
+        l3_t: "ماسک، Clip-Path و Blend Mode", l3_p: "polygon clip-path، mask-image و mix-blend-mode پیچیده.",
+        l4_t: "گرادیان‌های شعاعی، مخروطی و چندلایه", l4_p: "به‌صورت دقیق در لایه پس‌زمینه زیر متن بومی حفظ می‌شوند.",
+        l5_t: "SVGهای پیچیده درون‌خطی", l5_p: "SVGهای دارای filter، mask، انیمیشن، foreignObject یا بیش از ۱۲۰ المان (SVGهای ساده با svgBlip بومی می‌شوند).",
+        l6_t: "تعبیه فونت و مرز PDF/A", l6_p: "برای حفظ حجم 14.4 MB، تعبیه باینری فونت انجام نمی‌شود (از --font-fallback استفاده کنید)؛ --pdf-archival فقط XMP می‌نویسد.",
+        footer_meta: "Html2Pdf & PPTX Portable نسخه 1.2.0 · مجوز MIT · اجرای محلی Chrome/Edge CDP",
+        f_rel: "نسخه‌های انتشار", f_pwa: "وب‌اپ (PWA)", f_en: "README (EN)", f_fa: "راهنمای فارسی", f_ar: "الدليل العربي", f_spec: "مشخصات HTML", f_rtl: "بنچمارک RTL"
       },
       ar: {
         dir: "rtl",
-        nav_why: "المزايا",
-        nav_compare: "الأوضاع",
-        nav_arch: "البنية",
-        nav_agents: "AI و MCP",
-        nav_limits: "الحدود",
+        nav_why: "المزايا", nav_proof: "المعاينة", nav_compare: "الأوضاع", nav_arch: "البنية", nav_agents: "AI و CLI", nav_limits: "الحدود",
         eyebrow: "محرك محلي لتصيير وتصدير HTML",
         hero_title: "حوّل HTML إلى PDF و PowerPoint احترافي — محلياً بالكامل",
         hero_sub: "PDF متجهي دقيق. PowerPoint قابل للتعديل. وضع هجين Hybrid عندما تحتاج كليهما. دعم RTL أصلي. دون رفع سحابي أو متصفح مدمج.",
-        cta_win: "تحميل لويندوز (~15–20 MB)",
-        cta_pwa: "فتح تطبيق الويب (PWA)",
-        cta_gh: "المستودع على GitHub",
+        b_vec: "PDF متجهي", b_2x: "PDF لقطة 2×", b_ex: "PPTX مطابق", b_ed: "PPTX قابل للتعديل", b_hy: "★ PPTX هجين", b_pf: "Preflight وتدقيق الدقة", b_off: "وضع صارم دون اتصال", b_mcp: "خادم MCP",
+        cta_win: "تحميل لويندوز (14.4 MB)", cta_pwa: "فتح تطبيق الويب (PWA)", cta_gh: "المستودع على GitHub",
         hero_principle: "قابل للتعديل حيثما أمكن، ومطابق للمتصفح حيثما لزم.",
-        why_kicker: "الفروقات الهندسية",
-        why_title: "لماذا يختلف هذا المحرك؟",
-        why_sub: "محرك تصيير محلي خفيف وحتمي — وليس سكربتاً يرفق متصفحاً بحجم 200 ميجابايت.",
-        d1_t: "محلي أولاً مع وضع صارم دون اتصال",
-        d1_p: "تبقى ملفات HTML والبيانات الحساسة على جهازك مع حظر روابط http/https الخارجية وتسجيلها عبر CDP.",
-        d2_t: "بدون متصفح مدمج (~15–20 MB)",
-        d2_p: "يعمل مباشرة عبر Chrome أو Edge المثبت لديك مع محرك OOXML نقي بلغة Python.",
-        d3_t: "ثلاث استراتيجيات PowerPoint",
-        d3_p: "مطابق 1:1، قابل للتعديل، والوضع الهجين Hybrid للشرائح الحديثة مع نصوص وجداول أصلية.",
-        d4_t: "الفحص المسبق وتدقيق الدقة",
-        d4_p: "اكتشاف التجاوزات والصور التالفة والخطوط غير المحمّلة مع تقرير *.fidelity.json.",
-        d5_t: "اختبار RTL من 15 سيناريو",
-        d5_p: "اختبارات تلقائية للعربية والفارسية والنصوص المختلطة والأرقام والروابط والجداول.",
-        d6_t: "جاهز لوكلاء الذكاء الاصطناعي و MCP",
-        d6_p: "رموز خروج حتمية (0/1/2/3)، مخرجات --json، المعالجة الدفعية، القوالب المؤسسية وخادم stdio MCP.",
-        cmp_kicker: "مصفوفة المقارنة",
-        cmp_title: "مقارنة Exact و Editable و Hybrid",
-        cmp_sub: "لكل وضع موازنة هندسية واضحة تناسب نوع العرض.",
-        th_mode: "الوضع", th_visual: "الدقة البصرية", th_edit: "قابلية التعديل", th_tables: "الجداول و SVG", th_best: "الاستخدام الأنسب",
-        c_ex_v: "مطابق 100% للمتصفح (2x)", c_ex_e: "ملاحظات المحاضر + روابط نشطة", c_ex_t: "مدمجة كصورة شريحة", c_ex_b: "العروض النهائية المغلقة",
+        why_kicker: "الفروقات الهندسية", why_title: "لماذا يختلف هذا المحرك؟", why_sub: "محرك تصيير محلي خفيف وحتمي — وليس سكربتاً يرفق متصفحاً بحجم 200 ميجابايت.",
+        t_priv: "الخصوصية", t_size: "الحجم", t_pptx: "PowerPoint", t_qa: "الجودة والتدقيق", t_rtl: "RTL / ثنائي الاتجاه", t_auto: "الأتمتة",
+        d1_t: "محلي أولاً مع وضع صارم دون اتصال", d1_p: "تبقى ملفات HTML والبيانات الحساسة على جهازك مع حظر روابط http/https الخارجية وتسجيلها عبر CDP.",
+        d2_t: "بدون متصفح مدمج (14.4 MB في CI)", d2_p: "يعمل مباشرة عبر Chrome أو Edge المثبت لديك مع محرك OOXML نقي بلغة Python.",
+        d3_t: "ثلاث استراتيجيات PowerPoint", d3_p: "مطابق 1:1، قابل للتعديل، والوضع الهجين Hybrid للشرائح الحديثة مع نصوص وجداول أصلية.",
+        d4_t: "الفحص المسبق وتدقيق الدقة", d4_p: "اكتشاف التجاوزات والصور التالفة والخطوط غير المحمّلة مع تقرير *.fidelity.json.",
+        d5_t: "اختبار RTL من 15 سيناريو", d5_p: "اختبارات تلقائية للعربية والفارسية والنصوص المختلطة والأرقام والروابط والجداول.",
+        d6_t: "جاهز لوكلاء الذكاء الاصطناعي و MCP", d6_p: "رموز خروج حتمية (0/1/2/3)، مخرجات --json، المعالجة الدفعية، القوالب المؤسسية وخادم stdio MCP.",
+        pr_kicker: "دليل بصري فعلي", pr_title: "تصييرات PowerPoint حقيقية ومعاينة سير العمل", pr_sub: "مخرجات فعلية من الإصدار v1.2.0 مفتوحة داخل Microsoft PowerPoint دون أي تحذيرات إصلاح.",
+        pr1_t: "تأثير زجاجي هجين (PowerPoint فعلي)", pr1_p: "التوهج الشعاعي والبطاقة الضبابية في خلفية 2× عالية الدقة؛ والنص الأبيض قابل للتحرير فوقها.",
+        pr2_t: "جدول RTL أصلي (PowerPoint فعلي)", pr2_p: "جدول DrawingML بخاصية rtl=\"1\" وترويسة مدمجة colspan=\"2\" وعبارات لاتينية سليمة.",
+        pr3_t: "سير العمل للنسخة المحمولة", pr3_p: "واجهة ثلاثية اللغات (EN/FA/AR)، السحب والإفلات على EXE وتصيير محلي سريع عبر CDP.",
+        cmp_kicker: "مصفوفة المقارنة", cmp_title: "مقارنة جميع أوضاع PDF و PowerPoint", cmp_sub: "لكل وضع موازنة هندسية واضحة تناسب نوع العرض.",
+        th_mode: "الوضع", th_visual: "الدقة البصرية", th_edit: "قابلية التعديل", th_tables: "الجداول والروابط و SVG", th_best: "الاستخدام الأنسب",
+        c_pv_v: "عالية (متجهي وخطوط أصلية)", c_pv_e: "نص قابل للتحديد والبحث", c_pv_t: "رسوم متجهية وروابط نشطة", c_pv_b: "الأبحاث العلمية والتقارير و @page A4",
+        c_ps_v: "مطابقة 100% للمتصفح (2×)", c_ps_e: "صفحات صور بدقة عالية", c_ps_t: "مدمجة كصورة صفحة", c_ps_b: "العروض الغنية بـ Canvas/WebGL والمرشحات",
+        c_ex_v: "مطابق 100% للمتصفح (2×)", c_ex_e: "ملاحظات المحاضر + روابط نشطة", c_ex_t: "مدمجة كصورة شريحة", c_ex_b: "العروض النهائية المغلقة",
         c_ed_v: "جيدة (أشكال وتدرجات أصلية)", c_ed_e: "نصوص وأشكال وصور أصلية", c_ed_t: "جداول <a:tbl> + svgBlip", c_ed_b: "التحرير وإعادة التنسيق",
-        c_hy_v: "عالية جداً (خلفية مفصولة + بديل انتقائي)", c_hy_e: "نصوص وجداول وروابط و SVG بسيطة", c_hy_t: "جداول RTL أصلية + svgBlip؛ الرسوم 2x PNG", c_hy_b: "عروض الذكاء الاصطناعي الحديثة",
-        arch_kicker: "خط المعالجة",
-        arch_title: "كيف يعمل Hybrid و Preflight؟",
-        arch_sub: "يبني المحرك ملف OOXML من شجرة RenderNode مستقلة عن أسماء الفئات.",
-        ag_kicker: "سير عمل متوافق مع الذكاء الاصطناعي",
-        ag_title: "مصمم لمخرجات HTML من الذكاء الاصطناعي والوكلاء",
-        ag_sub: "اربط دورة التوليد والتدقيق والتصدير محلياً عبر CLI أو MCP أو SKILL.md.",
-        sc1_t: "التقارير المالية والتنفيذية",
-        sc1_p: "أنشئ لوحات ومؤشرات وأضف قالب الشركة .pptx محلياً دون رفع الأرقام الحساسة.",
-        sc2_t: "الأبحاث والمقالات العلمية",
-        sc2_p: "صمّم مستندات A4 عربية أو إنجليزية وصدّرها مباشرة إلى Vector PDF.",
-        sc3_t: "أتمتة CI وحلقات MCP",
-        sc3_p: "استخدم أدوات preflight_html و convert_html و inspect_fidelity عبر stdio MCP.",
-        sec_t: "محلي بالكامل مع الوضع الصارم دون اتصال",
-        sec_p: "يتم التصيير محلياً مع إمكانية حظر الطلبات الخارجية عبر --offline-strict.",
-        hon_t: "قياس شفاف دون أرقام وهمية",
-        hon_p: "يفصل تقرير *.fidelity.json بين درجة قابلية التعديل البنيوية والمقارنة البصرية (null).",
-        lim_kicker: "شفافية هندسية",
-        lim_title: "ما الذي يبقى كصورة بديلة؟",
-        lim_sub: "بدلاً من إسقاط التأثيرات المعقدة، يحفظها الوضع الهجين كصور 2x عالية الدقة خلف العناصر الأصلية."
+        c_hy_v: "عالية جداً (خلفية مفصولة + بديل انتقائي)", c_hy_e: "نصوص وجداول وروابط و SVG بسيطة", c_hy_t: "جداول RTL أصلية + svgBlip؛ الرسوم 2× PNG", c_hy_b: "عروض الذكاء الاصطناعي الحديثة",
+        arch_kicker: "خط المعالجة", arch_title: "كيف يعمل Hybrid و Preflight؟", arch_sub: "يبني المحرك ملف OOXML من شجرة RenderNode مستقلة عن أسماء الفئات.",
+        p1_t: "HTML / CSS / MD", p1_s: ".slide أو @page", p2_t: "Chrome / Edge CDP", p2_s: "تصيير محلي + حظر Fetch", p3_t: "Preflight", p3_s: "تجاوز، صور، خطوط", p4_t: "مصنف القدرات", p4_s: "نموذج RenderNode IR", p5_t: "استراتيجية Hybrid", p5_s: "أصلي + خلفية/بديل", p6_t: "منشئ OOXML", p6_s: "+ قالب .pptx اختياري", p7_t: "تدقيق الدقة", p7_s: "*.fidelity.json",
+        ag_kicker: "سير عمل متوافق مع الذكاء الاصطناعي", ag_title: "مصمم لمخرجات HTML من الذكاء الاصطناعي والوكلاء", ag_sub: "اربط دورة التوليد والتدقيق والتصدير محلياً عبر CLI أو MCP أو SKILL.md (دون ادعاء شراكة رسمية).",
+        aw1_t: "وكيل الذكاء الاصطناعي", aw1_s: "ChatGPT · Claude · Gemini · Antigravity · Cursor", aw2_t: "HTML/CSS متوافق", aw2_s: "HTML_AUTHORING_SPEC.md", aw3_t: "Html2Pdf & PPTX", aw3_s: "CLI / stdio MCP / Skill", aw4_t: "PDF / PPTX + تدقيق", aw4_s: "تصحيح ذاتي عبر JSON",
+        cli_title: "منشئ أوامر CLI و MCP التفاعلي", prm_title: "أوامر ذكاء اصطناعي جاهزة للنسخ (HTML_AUTHORING_SPEC.md)",
+        pt_deck: "عرض تقديمي تنفيذي", pt_kpi: "لوحة مؤشرات مالية و KPI", pt_paper: "ورقة علمية (@page A4)", btn_copy: "نسخ",
+        t_sec: "الأمان والخصوصية", t_hon: "قياس شفاف",
+        sec_t: "محلي بالكامل مع الوضع الصارم دون اتصال", sec_p: "يتم التصيير محلياً مع حظر طلبات http/https الخارجية وتسجيلها عبر --offline-strict.",
+        hon_t: "قياس شفاف دون أرقام وهمية", hon_p: "يفصل تقرير *.fidelity.json بين درجة قابلية التعديل البنيوية والمقارنة البصرية (null).",
+        lim_kicker: "شفافية هندسية", lim_title: "ما الذي يبقى كصورة بديلة؟", lim_sub: "بدلاً من إسقاط التأثيرات المعقدة، يحفظها الوضع الهجين كصور 2× عالية الدقة خلف العناصر الأصلية.",
+        l1_t: "رسوم WebGL و <canvas>", l1_p: "تُحفظ مخططات Chart.js و ECharts كصور PNG بدقة 2×.",
+        l2_t: "مرشحات CSS والتأثير الزجاجي", l2_p: "تُعزل filter و backdrop-filter في طبقة خلفية خلف النصوص القابلة للتحرير.",
+        l3_t: "الأقنعة و Clip-Path و Blend Mode", l3_p: "تأثيرات polygon clip-path و mask-image و mix-blend-mode المعقدة.",
+        l4_t: "التدرجات الشعاعية والمخروطية ومتعددة الطبقات", l4_p: "تُحفظ بدقة في طبقة الخلفية أسفل النصوص الأصلية.",
+        l5_t: "عناصر SVG المعقدة", l5_p: "عناصر SVG التي تحوي filter أو mask أو حركات أو foreignObject أو >120 عنصراً.",
+        l6_t: "تضمين الخطوط وحدود PDF/A", l6_p: "يُستثنى التضمين الثنائي للخطوط للحفاظ على حجم 14.4 MB؛ و --pdf-archival يضيف XMP فقط.",
+        footer_meta: "Html2Pdf & PPTX Portable الإصدار 1.2.0 · رخصة MIT · محرك Chrome/Edge CDP المحلي",
+        f_rel: "الإصدارات", f_pwa: "تطبيق الويب (PWA)", f_en: "README (EN)", f_fa: "راهنمای فارسی", f_ar: "الدليل العربي", f_spec: "مواصفات HTML", f_rtl: "اختبار RTL"
       }
     };
 
@@ -560,22 +713,80 @@ Html2Pdf.exe --mcp</code></pre>
       origEn[el.getAttribute("data-i18n")] = el.textContent;
     });
 
+    let curLang = "en";
+    let curCliMode = "pptx-hybrid";
+    let curPrompt = "deck";
+
+    function updateCliCommand() {
+      const flags = [...document.querySelectorAll("#cliFlags input:checked")].map(i => i.value);
+      let cmd = "";
+      if (curCliMode === "mcp") {
+        cmd = "Html2Pdf.exe --mcp";
+      } else if (curCliMode === "preflight") {
+        cmd = "Html2Pdf.exe deck.html --preflight-only --strict";
+        if (flags.includes("--offline-strict")) cmd += " --offline-strict";
+        if (flags.includes("--json")) cmd += " --json";
+        cmd += " --cli";
+      } else if (curCliMode === "vector" || curCliMode === "screenshot") {
+        cmd = `Html2Pdf.exe deck.html -o output.pdf --format pdf --render ${curCliMode}`;
+        for (const f of flags) {
+          if (f.startsWith("--template")) continue;
+          cmd += " " + f;
+        }
+        cmd += " --cli";
+      } else {
+        cmd = `Html2Pdf.exe deck.html -o output.pptx --format ${curCliMode}`;
+        for (const f of flags) cmd += " " + f;
+        cmd += " --cli";
+      }
+      document.getElementById("cliOutput").textContent = cmd;
+    }
+
+    function updatePromptText() {
+      const pSet = PROMPTS[curLang] || PROMPTS.en;
+      document.getElementById("promptOutput").textContent = pSet[curPrompt] || pSet.deck;
+    }
+
     function setLang(lang) {
-      const dict = I18N[lang] || I18N.en;
-      document.documentElement.lang = lang;
+      curLang = I18N[lang] ? lang : "en";
+      const dict = I18N[curLang];
+      document.documentElement.lang = curLang;
       document.documentElement.dir = dict.dir || "ltr";
       document.querySelectorAll(".lang-switch button").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+        b.classList.toggle("active", b.getAttribute("data-lang") === curLang);
       });
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
-        el.textContent = (lang === "en" ? origEn[k] : (dict[k] || origEn[k]));
+        el.textContent = (curLang === "en" ? origEn[k] : (dict[k] || origEn[k]));
       });
+      updatePromptText();
     }
 
-    document.querySelectorAll(".lang-switch button").forEach(b => {
-      b.addEventListener("click", () => setLang(b.getAttribute("data-lang")));
-    });
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = curLang === "fa" ? "کپی شد ✓" : (curLang === "ar" ? "تم النسخ ✓" : "Copied ✓");
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      }).catch(() => {});
+    }
+
+    document.querySelectorAll(".lang-switch button").forEach(b => b.addEventListener("click", () => setLang(b.getAttribute("data-lang"))));
+    document.querySelectorAll("#cliModes .pill-btn").forEach(b => b.addEventListener("click", () => {
+      curCliMode = b.getAttribute("data-mode");
+      document.querySelectorAll("#cliModes .pill-btn").forEach(x => x.classList.toggle("active", x === b));
+      updateCliCommand();
+    }));
+    document.querySelectorAll("#cliFlags input").forEach(i => i.addEventListener("change", updateCliCommand));
+    document.querySelectorAll("#promptTabs .pill-btn").forEach(b => b.addEventListener("click", () => {
+      curPrompt = b.getAttribute("data-prompt");
+      document.querySelectorAll("#promptTabs .pill-btn").forEach(x => x.classList.toggle("active", x === b));
+      updatePromptText();
+    }));
+    document.getElementById("copyCliBtn").addEventListener("click", (e) => copyText(document.getElementById("cliOutput").textContent, e.currentTarget));
+    document.getElementById("copyPromptBtn").addEventListener("click", (e) => copyText(document.getElementById("promptOutput").textContent, e.currentTarget));
+
+    updateCliCommand();
+    updatePromptText();
   </script>
 </body>
 </html>

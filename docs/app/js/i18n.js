@@ -42,6 +42,9 @@ export const PWA_I18N = {
     status_working: "Processing {cur} / {total}...",
     status_done: "✓ Downloaded {file} ({size})",
     err_no_html: "Please load or paste an HTML document first.",
+    parity_title: "Browser PWA vs. Desktop Portable (14.4 MB)",
+    parity_desc: "Runs client-side here: PDF, Vector Print, PPTX Exact & Editable. For pptx-hybrid backdrop separation, CDP --offline-strict, Preflight & *.fidelity.json audit, corporate .pptx templates, --batch/--watch, or MCP server, use the ",
+    parity_link: "Windows Portable / CLI v1.2.0",
   },
   fa: {
     dir: "rtl",
@@ -86,6 +89,9 @@ export const PWA_I18N = {
     status_working: "در حال پردازش {cur} از {total}...",
     status_done: "✓ دانلود شد: {file} ({size})",
     err_no_html: "لطفاً ابتدا یک فایل HTML بارگذاری یا کد آن را جایگذاری کنید.",
+    parity_title: "تفاوت وب‌اپ (PWA) با نسخه پرتابل دسکتاپ (14.4 MB)",
+    parity_desc: "در مرورگر اجرا می‌شود: PDF مستقیم، PDF برداری، PPTX دقیق و لایه‌باز. برای قابلیت‌های مبتنی بر CDP (حالت pptx-hybrid، --offline-strict، Preflight و *.fidelity.json، قالب سازمانی .pptx، --batch/--watch و سرور MCP) استفاده کنید از: ",
+    parity_link: "نسخه پرتابل ویندوز / CLI v1.2.0",
   },
   ar: {
     dir: "rtl",
@@ -130,5 +136,8 @@ export const PWA_I18N = {
     status_working: "جارٍ المعالجة {cur} / {total}...",
     status_done: "✓ تم التنزيل: {file} ({size})",
     err_no_html: "يرجى تحميل ملف HTML أو لصق الكود أولاً.",
+    parity_title: "الفرق بين تطبيق الويب (PWA) والنسخة المحمولة (14.4 MB)",
+    parity_desc: "يعمل داخل المتصفح هنا: PDF مباشر، طباعة متجهية، PPTX مطابق وقابل للتعديل. ولمزايا CDP (الوضع pptx-hybrid و --offline-strict و Preflight و *.fidelity.json والقوالب المؤسسية و --batch/--watch وخادم MCP) استخدم: ",
+    parity_link: "نسخة ويندوز المحمولة / CLI v1.2.0",
   },
 };

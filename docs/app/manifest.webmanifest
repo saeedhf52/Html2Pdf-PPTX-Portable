@@ -1,7 +1,7 @@
 {
   "name": "Html2Pdf & PPTX Portable Web",
   "short_name": "Html2Pdf",
-  "description": "Convert HTML slide decks, AI dashboards, and articles into Vector PDF and PowerPoint (.pptx) directly in your browser.",
+  "description": "Local browser companion for Html2Pdf & PPTX Portable v1.2.0 — convert HTML slide decks and articles into PDF and PowerPoint (.pptx) client-side.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

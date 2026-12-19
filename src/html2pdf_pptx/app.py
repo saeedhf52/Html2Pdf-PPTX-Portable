@@ -25,7 +25,58 @@ import mcp_server
 from preflight import preflight_html_file
 
 REPO_URL = "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable"
+RELEASES_URL = f"{REPO_URL}/releases"
 SITE_URL = "https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/"
+
+
+class _ToolTip:
+    """Lightweight zero-dependency hover tooltip for Tkinter widgets."""
+
+    def __init__(self, widget: tk.Widget, text: str, font_family: str = "Segoe UI", is_rtl: bool = False):
+        self._widget = widget
+        self._text = text
+        self._font_family = font_family
+        self._is_rtl = is_rtl
+        self._tip_win: tk.Toplevel | None = None
+        widget.bind("<Enter>", self._show, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+
+    def _show(self, _event=None) -> None:
+        if self._tip_win is not None or not self._text:
+            return
+        try:
+            x = self._widget.winfo_rootx() + 16
+            y = self._widget.winfo_rooty() + self._widget.winfo_height() + 4
+            win = tk.Toplevel(self._widget)
+            win.wm_overrideredirect(True)
+            win.attributes("-topmost", True)
+            win.geometry(f"+{x}+{y}")
+            lbl = tk.Label(
+                win,
+                text=self._text,
+                justify="right" if self._is_rtl else "left",
+                bg="#102B3A",
+                fg="#EDF4F6",
+                relief="solid",
+                bd=1,
+                padx=9,
+                pady=6,
+                wraplength=320,
+                font=(self._font_family, 8),
+            )
+            lbl.pack()
+            self._tip_win = win
+        except Exception:
+            self._tip_win = None
+
+    def _hide(self, _event=None) -> None:
+        if self._tip_win is not None:
+            try:
+                self._tip_win.destroy()
+            except Exception:
+                pass
+            self._tip_win = None
 
 # Palette aligned with presentation design
 C_NAVY = "#102B3A"
@@ -597,6 +648,8 @@ class Html2PdfApp:
             self._format_cards[key] = {"frame": card, "top": top_line, "badge": badge, "title": ttl, "desc": dsc}
             for w in (card, top_line, badge, ttl, dsc):
                 w.bind("<Button-1>", lambda _e, k=key: self.format_var.set(k))
+                if key == "pptx-hybrid":
+                    _ToolTip(w, self._t("tip_hybrid"), ff, is_rtl)
 
         # Card 3: Contextual Settings
         c3 = self._make_card(body, padx=14, pady=10)
@@ -662,14 +715,16 @@ class Html2PdfApp:
         for ck_i in range(3):
             adv_checks.columnconfigure(ck_i, weight=1)
         ck_cols = (2, 1, 0) if is_rtl else (0, 1, 2)
-        for ck_col, ck_var, ck_key in (
-            (ck_cols[0], self.validate_var, "chk_validate"),
-            (ck_cols[1], self.offline_strict_var, "chk_offline_strict"),
-            (ck_cols[2], self.auto_fit_var, "chk_auto_fit"),
+        for ck_col, ck_var, ck_key, tip_key in (
+            (ck_cols[0], self.validate_var, "chk_validate", "tip_validate"),
+            (ck_cols[1], self.offline_strict_var, "chk_offline_strict", "tip_offline"),
+            (ck_cols[2], self.auto_fit_var, "chk_auto_fit", "tip_autofit"),
         ):
             holder = tk.Frame(adv_checks, bg=C_CARD)
             holder.grid(row=0, column=ck_col, sticky="ew")
-            self._make_opt_check(holder, self._t(ck_key), ck_var)
+            chk_row = self._make_opt_check(holder, self._t(ck_key), ck_var)
+            for cw in (chk_row, *chk_row.winfo_children()):
+                _ToolTip(cw, self._t(tip_key), ff, is_rtl)
 
         adv_row = tk.Frame(c4, bg=C_CARD)
         adv_row.pack(fill="x", pady=(6, 0))
@@ -681,6 +736,8 @@ class Html2PdfApp:
         btn_tpl.pack(side=primary_side, padx=2)
         btn_tpl_clr = self._make_flat_btn(adv_row, self._t("btn_clear_tpl"), lambda: self.template_var.set(""), padx=8, pady=3)
         btn_tpl_clr.pack(side=primary_side, padx=(2, 10))
+        for tw in (lbl_tpl, ent_tpl, btn_tpl):
+            _ToolTip(tw, self._t("tip_template"), ff, is_rtl)
         self._pptx_only_widgets.extend([lbl_tpl, ent_tpl, btn_tpl, btn_tpl_clr])
 
         tk.Label(adv_row, text=self._t("lbl_slides"), bg=C_CARD, fg=C_INK, font=(ff, 8)).pack(side=primary_side)
@@ -757,27 +814,51 @@ class Html2PdfApp:
         body.pack(fill="both", expand=True)
 
         tk.Label(
-            body, text=self._t("about_summary"), bg=C_CARD, fg=C_INK, font=(ff, 9), justify=justify, wraplength=500, anchor=anchor
-        ).pack(fill="x", pady=(0, 12))
+            body,
+            text=self._t("about_principle"),
+            bg=C_GOLD_SOFT,
+            fg="#7A571F",
+            font=(ff, 8, "bold"),
+            justify=justify,
+            wraplength=540,
+            anchor=anchor,
+            padx=10,
+            pady=6,
+            highlightbackground="#E6CE9E",
+            highlightthickness=1,
+        ).pack(fill="x", pady=(0, 10))
+
+        tk.Label(
+            body, text=self._t("about_summary"), bg=C_CARD, fg=C_INK, font=(ff, 9), justify=justify, wraplength=540, anchor=anchor
+        ).pack(fill="x", pady=(0, 10))
 
         tk.Label(body, text=self._t("about_features_title"), bg=C_CARD, fg=C_TEAL, font=(ff, 9, "bold"), anchor=anchor).pack(fill="x", pady=(0, 4))
         tk.Label(
-            body, text=self._t("about_features"), bg="#F7FAFA", fg=C_INK, font=(ff, 8), justify=justify, wraplength=500, anchor=anchor, padx=12, pady=10,
+            body, text=self._t("about_features"), bg="#F7FAFA", fg=C_INK, font=(ff, 8), justify=justify, wraplength=540, anchor=anchor, padx=12, pady=10,
             highlightbackground=C_BORDER, highlightthickness=1
-        ).pack(fill="x", pady=(0, 12))
+        ).pack(fill="x", pady=(0, 10))
+
+        tk.Label(
+            body, text=self._t("about_scope"), bg=C_CARD, fg=C_MUTED, font=(ff, 8), justify=justify, wraplength=540, anchor=anchor
+        ).pack(fill="x", pady=(0, 8))
 
         tk.Label(body, text=self._t("about_tech_title"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=anchor).pack(fill="x", pady=(0, 2))
-        tk.Label(body, text=self._t("about_tech"), bg=C_CARD, fg=C_MUTED, font=(ff, 8), anchor=anchor).pack(fill="x", pady=(0, 14))
+        tk.Label(body, text=self._t("about_tech"), bg=C_CARD, fg=C_MUTED, font=(ff, 8), anchor=anchor).pack(fill="x", pady=(0, 12))
 
         btns = tk.Frame(body, bg=C_CARD)
         btns.pack(fill="x")
+        b_pad = (0, 6) if is_rtl else (6, 0)
         self._make_flat_btn(
-            btns, self._t("about_btn_github"), lambda: webbrowser.open(REPO_URL), bg=C_TEAL, fg="#FFFFFF", hover_bg=C_TEAL_DARK, bold=True, padx=14, pady=7
+            btns, self._t("about_btn_github"), lambda: webbrowser.open(REPO_URL), bg=C_TEAL, fg="#FFFFFF", hover_bg=C_TEAL_DARK, bold=True, padx=12, pady=7
         ).pack(side=p_side)
         self._make_flat_btn(
-            btns, self._t("about_btn_site"), lambda: webbrowser.open(SITE_URL), bg=C_GOLD_SOFT, fg="#7A571F", hover_bg="#F3E5CA", bold=True, padx=12, pady=7
-        ).pack(side=p_side, padx=(0, 8) if is_rtl else (8, 0))
-        self._make_flat_btn(btns, self._t("about_btn_close"), dlg.destroy, padx=14, pady=7).pack(side="left" if is_rtl else "right")
+            btns, self._t("about_btn_releases"), lambda: webbrowser.open(RELEASES_URL), bg="#EFF4F5", fg=C_NAVY, hover_bg="#DCE6E8", bold=True, padx=11, pady=7
+        ).pack(side=p_side, padx=b_pad)
+        self._make_flat_btn(
+            btns, self._t("about_btn_site"), lambda: webbrowser.open(SITE_URL), bg=C_GOLD_SOFT, fg="#7A571F", hover_bg="#F3E5CA", bold=True, padx=11, pady=7
+        ).pack(side=p_side, padx=b_pad)
+        self._make_flat_btn(btns, self._t("about_btn_close"), dlg.destroy, padx=12, pady=7).pack(side="left" if is_rtl else "right")
+        self._last_about_dlg = dlg
 
         dlg.update_idletasks()
         dx = self.root.winfo_x() + max(0, (self.root.winfo_width() - dlg.winfo_reqwidth()) // 2)
