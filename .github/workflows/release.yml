@@ -39,17 +39,24 @@ jobs:
 
       - name: Build portable Html2Pdf.exe
         shell: pwsh
-        run: .\build.ps1
+        run: |
+          .\build.ps1
+          $hash = (Get-FileHash "dist/Html2Pdf.exe" -Algorithm SHA256).Hash
+          "$hash  Html2Pdf.exe" | Set-Content -Path "dist/Html2Pdf.exe.sha256" -Encoding ascii
 
       - name: Upload Html2Pdf.exe artifact
         uses: actions/upload-artifact@v4
         with:
           name: Html2Pdf-Windows-x64
-          path: dist/Html2Pdf.exe
+          path: |
+            dist/Html2Pdf.exe
+            dist/Html2Pdf.exe.sha256
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/Html2Pdf.exe
+          files: |
+            dist/Html2Pdf.exe
+            dist/Html2Pdf.exe.sha256
           generate_release_notes: true

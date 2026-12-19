@@ -32,7 +32,7 @@ Most HTML-to-PDF/PPTX tools bundle a ~150 MB Chromium binary or break RTL (Arabi
 - **3 Ways to Run:** Modern Windows GUI, Drag-and-Drop onto `Html2Pdf.exe`, or headless CLI.
 
 <div align="center">
-  <img src="assets/gui_preview_en.png" alt="Html2Pdf & PPTX Portable English GUI" width="680" />
+  <img src="assets/demo.gif" alt="Html2Pdf & PPTX Portable Demo" width="680" />
 </div>
 
 ---

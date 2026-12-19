@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: SaeedHf52.Html2Pdf
+PackageVersion: 1.1.0
+PackageLocale: en-US
+Publisher: SaeedHf52
+PublisherUrl: https://github.com/saeedhf52
+PublisherSupportUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/issues
+PackageName: Html2Pdf & PPTX Portable
+PackageUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable
+License: MIT
+LicenseUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/LICENSE
+ShortDescription: Lightweight Windows HTML-to-PDF and PowerPoint (.pptx) converter powered by Chrome/Edge CDP.
+Description: >-
+  Convert interactive HTML slide decks and continuous articles into pixel-accurate Vector PDF,
+  2x Screenshot PDF, Exact 1:1 PowerPoint (.pptx), and Editable PowerPoint (.pptx) files using
+  your pre-installed Google Chrome or Microsoft Edge over CDP. Supports English, Persian, and Arabic (RTL/LTR).
+Tags:
+  - html-to-pdf
+  - html-to-pptx
+  - powerpoint
+  - pdf
+  - slides
+  - cdp
+  - rtl
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

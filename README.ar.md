@@ -28,6 +28,10 @@
   - **`pptx-editable`:** أشكال وخلفيات متدرجة وصور مقصوصة (`object-fit: cover`) ومربعات نصية ثنائية الاتجاه قابلة للتعديل.
 - **ثلاث طرق للتشغيل:** واجهة رسومية حديثة، السحب والإفلات على ملف `Html2Pdf.exe`، أو سطر الأوامر (CLI).
 
+<div align="center">
+  <img src="assets/demo.gif" alt="عرض توضيحي لأداة Html2Pdf & PPTX Portable" width="680" />
+</div>
+
 ---
 
 ## 🚀 البدء السريع

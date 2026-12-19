@@ -27,6 +27,10 @@
   - **`pptx-editable`:** بازسازی اشکال، پس‌زمینه‌های گرادیانی، تصاویر برش‌خورده (`object-fit: cover`) و باکس‌های متنی دوجهته RTL/LTR قابل ویرایش در PowerPoint.
 - **سه روش اجرا:** رابط گرافیکی مدرن، رها کردن فایل روی آیکون برنامه (Drag & Drop) و خط فرمان (CLI).
 
+<div align="center">
+  <img src="assets/demo.gif" alt="نمایش عملکرد Html2Pdf & PPTX Portable" width="680" />
+</div>
+
 ---
 
 ## 🚀 شروع سریع
