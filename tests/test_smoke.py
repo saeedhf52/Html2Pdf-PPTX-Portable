@@ -76,6 +76,15 @@ class TestHtml2PdfPortable(unittest.TestCase):
             self.assertIn("ppt/notesSlides/notesSlide1.xml", names)
             self.assertIn("سلام تست", zf.read("ppt/slides/slide1.xml").decode("utf-8"))
 
+    def test_gui_init_all_languages(self) -> None:
+        from app import Html2PdfApp
+
+        for lang in ("en", "fa", "ar"):
+            app = Html2PdfApp(lang=lang)
+            app.root.update_idletasks()
+            self.assertIn("pptx-hybrid", app._format_cards)
+            app.root.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,12 +14,14 @@ import struct
 import subprocess
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 from pypdf import PdfReader, PdfWriter
 from websockets.sync.client import connect as ws_connect
 
+from fidelity import compute_fidelity_report, save_fidelity_report
+from hybrid_engine import build_render_document, extract_render_slide_via_cdp
 from pptx_builder import (
     ImageItem,
     ShapeItem,
@@ -27,7 +29,20 @@ from pptx_builder import (
     TextParagraph,
     TextRun,
     build_pptx_bytes,
+    build_pptx_from_render_document,
+    build_pptx_from_slides_or_template,
 )
+from preflight import (
+    PreflightReport,
+    PreflightWarning,
+    append_slide_preflight_to_report,
+    apply_auto_fit,
+    inject_font_fallback_css,
+    parse_slide_selection,
+    run_preflight_on_slide,
+)
+from render_model import RenderDocument
+from template_loader import TemplateValidationError, inspect_pptx_template
 
 PAPER_SIZES_IN = {
     "a4": (8.27, 11.69),
@@ -58,7 +73,7 @@ MARGINS_IN = {
 class ConvertOptions:
     input_path: pathlib.Path
     output_path: pathlib.Path
-    output_format: str = "pdf"  # pdf | pptx-exact | pptx-editable
+    output_format: str = "pdf"  # pdf | pptx-exact | pptx-editable | pptx-hybrid
     mode: str = "auto"  # auto | slides | document
     render_type: str = "vector"  # vector | screenshot (for PDF slides)
     slide_ratio: str = "16:9"  # 16:9 | 16:10 | 4:3
@@ -70,6 +85,29 @@ class ConvertOptions:
     scale: float = 2.0  # device_scale_factor for screenshot / pptx-exact
     browser_path: str | None = None
     wait_ms: int = 200
+    slides: str | None = None  # e.g. "1,3-6,9"
+    auto_fit: bool = False
+    offline_strict: bool = False
+    font_fallback: str | None = None
+    template_path: pathlib.Path | None = None
+    validate: bool = False
+    report_path: pathlib.Path | None = None
+    strict: bool = False
+    pdf_archival: bool = False
+    overflow_tolerance_px: int = 2
+
+
+@dataclass
+class ConvertResult:
+    """Rich conversion result including optional preflight & fidelity audit payloads."""
+
+    output_path: pathlib.Path
+    page_count: int
+    detected_mode: str
+    preflight_report: PreflightReport | None = None
+    fidelity_report: dict | None = None
+    report_path: pathlib.Path | None = None
+    warnings: list[str] = field(default_factory=list)
 
 
 def find_browser(custom_path: str | None = None) -> str:
@@ -107,8 +145,10 @@ def find_browser(custom_path: str | None = None) -> str:
 class CdpSession:
     """Minimal synchronous Chrome DevTools Protocol client."""
 
-    def __init__(self, browser_exe: str):
+    def __init__(self, browser_exe: str, offline_strict: bool = False):
         self.browser_exe = browser_exe
+        self.offline_strict = offline_strict
+        self.blocked_urls: list[str] = []
         self._temp_dir = tempfile.TemporaryDirectory(prefix="html2pdf_prof_")
         self._proc: subprocess.Popen | None = None
         self._ws = None
@@ -166,6 +206,11 @@ class CdpSession:
         self._session_id = attach["sessionId"]
         self.call("Page.enable")
         self.call("Runtime.enable")
+        if self.offline_strict:
+            self.call(
+                "Fetch.enable",
+                {"patterns": [{"urlPattern": "http://*"}, {"urlPattern": "https://*"}]},
+            )
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
@@ -192,6 +237,30 @@ class CdpSession:
         except Exception:
             pass
 
+    def _handle_incoming_event(self, data: dict) -> bool:
+        """Handle critical CDP events inline (such as strict offline Fetch interception) to prevent deadlocks."""
+        if data.get("method") == "Fetch.requestPaused" and self.offline_strict:
+            params = data.get("params") or {}
+            req_id = params.get("requestId")
+            url = str((params.get("request") or {}).get("url") or "")
+            if url and url not in self.blocked_urls:
+                self.blocked_urls.append(url)
+            if req_id and self._ws is not None:
+                fail_id = self._next_id
+                self._next_id += 1
+                fail_payload = {
+                    "id": fail_id,
+                    "method": "Fetch.failRequest",
+                    "params": {"requestId": req_id, "errorReason": "BlockedByClient"},
+                    "sessionId": self._session_id,
+                }
+                try:
+                    self._ws.send(json.dumps(fail_payload))
+                except Exception:
+                    pass
+            return True
+        return False
+
     def _send_and_wait(self, method: str, params: dict | None = None, session_id: str | None = None, timeout: float = 60.0) -> dict:
         msg_id = self._next_id
         self._next_id += 1
@@ -209,7 +278,8 @@ class CdpSession:
                     raise RuntimeError(f"CDP error on {method}: {data['error']}")
                 return data.get("result", {})
             if "method" in data and data.get("sessionId") == self._session_id:
-                self._events.append(data)
+                if not self._handle_incoming_event(data):
+                    self._events.append(data)
         raise TimeoutError(f"CDP call timed out: {method}")
 
     def call_browser(self, method: str, params: dict | None = None, timeout: float = 30.0) -> dict:
@@ -228,6 +298,8 @@ class CdpSession:
             raw = self._ws.recv(timeout=max(0.1, deadline - time.monotonic()))
             data = json.loads(raw)
             if "method" in data and data.get("sessionId") == self._session_id:
+                if self._handle_incoming_event(data):
+                    continue
                 if data.get("method") == event_name:
                     return data.get("params", {})
                 self._events.append(data)
@@ -406,6 +478,7 @@ def _inject_slide_css(cdp: CdpSession, w_in: float, h_in: float, hide_controls: 
     css_parts = [
         f"@page {{ size: {w_in}in {h_in}in; margin: 0; }}",
         ".slide.active { animation: none !important; transition: none !important; }",
+        ".speaker-notes, [data-role='notes'] { display: none !important; }",
     ]
     if hide_controls:
         css_parts.append(
@@ -430,14 +503,12 @@ def _inject_slide_css(cdp: CdpSession, w_in: float, h_in: float, hide_controls: 
 
 
 def _step_to_slide(cdp: CdpSession, idx: int) -> None:
-    if idx <= 0:
-        return
+    """Jump directly to 0-based slide index `idx` (supports arbitrary subset selection)."""
     cdp.eval_js(
         f"""(() => {{
             const slides = [...document.querySelectorAll('.slide')];
-            const nextBtn = document.getElementById('next') || document.querySelector('.next,[aria-label*="next" i],[aria-label*="بعدی"]');
-            if (nextBtn) nextBtn.click();
-            if (slides[{idx}] && slides[{idx}].classList.contains('active')) return true;
+            if (!slides.length || !slides[{idx}]) return false;
+            if (slides[{idx}].classList.contains('active') && !slides[{idx}].hidden) return true;
             slides.forEach((s, i) => {{
                 const active = i === {idx};
                 s.classList.toggle('active', active);
@@ -448,7 +519,7 @@ def _step_to_slide(cdp: CdpSession, idx: int) -> None:
         }})()"""
     )
     cdp.eval_js("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))", await_promise=True)
-    time.sleep(0.06)
+    time.sleep(0.05)
 
 
 def _extract_slide_notes_and_links(cdp: CdpSession, vp_w: int, vp_h: int) -> tuple[str, list[dict]]:
@@ -923,13 +994,46 @@ def _extract_editable_slide(cdp: CdpSession, ppt_w_in: float, ppt_h_in: float, v
     return spec
 
 
-def convert_html(
+def _build_archival_xmp(title: str) -> bytes:
+    """Build standard Dublin Core XMP metadata packet for optional archival PDF enrichment."""
+    from xml.sax.saxutils import escape as _xml_esc
+
+    safe_title = _xml_esc(title or "Document")
+    xmp = (
+        '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmp="http://ns.adobe.com/xap/1.0/">'
+        f'<dc:title><rdf:Alt><rdf:li xml:lang="x-default">{safe_title}</rdf:li></rdf:Alt></dc:title>'
+        '<dc:creator><rdf:Seq><rdf:li>Html2Pdf &amp; PPTX Portable</rdf:li></rdf:Seq></dc:creator>'
+        '<pdf:Producer>Html2Pdf &amp; PPTX Portable (Chrome/Edge CDP + pypdf)</pdf:Producer>'
+        '<xmp:CreatorTool>Html2Pdf &amp; PPTX Portable</xmp:CreatorTool>'
+        '</rdf:Description></rdf:RDF></x:xmpmeta>'
+        '<?xpacket end="w"?>'
+    )
+    return xmp.encode("utf-8")
+
+
+def _attach_xmp_metadata(writer: PdfWriter, title: str) -> None:
+    try:
+        from pypdf.generic import DecodedStreamObject, NameObject
+
+        xmp_stream = DecodedStreamObject()
+        xmp_stream.set_data(_build_archival_xmp(title))
+        xmp_stream[NameObject("/Type")] = NameObject("/Metadata")
+        xmp_stream[NameObject("/Subtype")] = NameObject("/XML")
+        writer._root_object[NameObject("/Metadata")] = writer._add_object(xmp_stream)
+    except Exception:
+        pass
+
+
+def convert_html_detailed(
     opts: ConvertOptions,
     progress_cb: Callable[[int, int, str], None] | None = None,
-) -> tuple[pathlib.Path, int, str]:
+) -> ConvertResult:
     """Convert an HTML file (slides or document) to PDF or PowerPoint (.pptx).
 
-    Returns (output_path, page_count, detected_mode).
+    Returns a rich ConvertResult including optional preflight & fidelity reports.
     """
     input_path = opts.input_path.resolve()
     if not input_path.is_file():
@@ -940,15 +1044,33 @@ def convert_html(
 
     browser_exe = find_browser(opts.browser_path)
     file_uri = input_path.as_uri()
-    is_pptx = opts.output_format in ("pptx-exact", "pptx-editable")
+    is_pptx = opts.output_format in ("pptx-exact", "pptx-editable", "pptx-hybrid")
+    template_warnings: list[str] = []
+    template_used: str | None = None
+
+    # Validate corporate template dimensions early when provided
+    ppt_w_in, ppt_h_in = PPTX_SLIDE_SIZES_IN.get(opts.slide_ratio, (13.333333, 7.5))
+    effective_template: pathlib.Path | None = None
+    if is_pptx and opts.template_path:
+        tp = pathlib.Path(opts.template_path).resolve()
+        try:
+            t_info = inspect_pptx_template(tp)
+            ppt_w_in, ppt_h_in = t_info.slide_w_in, t_info.slide_h_in
+            template_warnings.extend(t_info.warnings)
+            effective_template = tp
+            template_used = str(tp)
+        except TemplateValidationError as exc:
+            template_warnings.append(f"Template fallback to clean master: {exc}")
 
     def notify(cur: int, total: int, msg: str) -> None:
         if progress_cb:
             progress_cb(cur, total, msg)
 
     notify(0, 1, "Launching headless browser...")
+    render_doc: RenderDocument | None = None
+    preflight_report: PreflightReport | None = None
 
-    with CdpSession(browser_exe) as cdp:
+    with CdpSession(browser_exe, offline_strict=opts.offline_strict) as cdp:
         w_in, h_in = SLIDE_RATIOS_IN.get(opts.slide_ratio, (16.0, 9.0))
         vp_w = int(round(w_in * 96))
         vp_h = int(round(h_in * 96))
@@ -964,26 +1086,86 @@ def convert_html(
         cdp.wait_for_event("Page.loadEventFired", timeout=30.0)
         _wait_assets(cdp, opts.wait_ms)
 
-        slide_count = cdp.eval_js("document.querySelectorAll('.slide').length") or 0
+        if opts.font_fallback:
+            inject_font_fallback_css(cdp, opts.font_fallback)
+
+        slide_count = int(cdp.eval_js("document.querySelectorAll('.slide').length") or 0)
         detected_mode = opts.mode
         if detected_mode == "auto":
             detected_mode = "slides" if slide_count >= 2 else "document"
 
+        need_preflight = bool(opts.validate or opts.report_path or opts.auto_fit or opts.strict or opts.offline_strict)
+
+        if detected_mode == "slides" and slide_count >= 1:
+            selected_indices = parse_slide_selection(opts.slides, slide_count)
+        else:
+            selected_indices = [0]
+
+        if need_preflight:
+            preflight_report = PreflightReport(
+                input_file=str(input_path),
+                mode=detected_mode,
+                total_slides=max(1, slide_count) if detected_mode == "slides" else 1,
+                selected_slides=[i + 1 for i in selected_indices],
+                overflow_tolerance_px=opts.overflow_tolerance_px,
+            )
+
         if is_pptx:
-            ppt_w_in, ppt_h_in = PPTX_SLIDE_SIZES_IN.get(opts.slide_ratio, (13.333333, 7.5))
-            pptx_slides: list[SlideSpec] = []
+            title = str(cdp.eval_js("document.title") or input_path.stem)
 
             if detected_mode == "slides" and slide_count >= 1:
                 _inject_slide_css(cdp, w_in, h_in, opts.hide_controls, opts.full_bleed)
-                for idx in range(slide_count):
-                    notify(idx + 1, slide_count, f"Exporting PPTX slide {idx + 1} / {slide_count}...")
-                    _step_to_slide(cdp, idx)
 
-                    if opts.output_format == "pptx-editable":
-                        spec = _extract_editable_slide(cdp, ppt_w_in, ppt_h_in, vp_w, vp_h)
-                        notes, _ = _extract_slide_notes_and_links(cdp, vp_w, vp_h)
-                        spec.notes = notes
-                    else:
+                if opts.output_format in ("pptx-hybrid", "pptx-editable"):
+                    ir_mode = "hybrid" if opts.output_format == "pptx-hybrid" else "editable"
+                    ir_slides = []
+                    for pos, idx in enumerate(selected_indices, start=1):
+                        notify(pos, len(selected_indices), f"Exporting PPTX ({opts.output_format}) slide {idx + 1} / {slide_count}...")
+                        _step_to_slide(cdp, idx)
+                        fit_info = None
+                        if need_preflight and preflight_report is not None:
+                            diag = run_preflight_on_slide(cdp, idx, opts.overflow_tolerance_px)
+                            if opts.auto_fit:
+                                fit_info = apply_auto_fit(cdp, idx, opts.overflow_tolerance_px)
+                            append_slide_preflight_to_report(preflight_report, diag, fit_info)
+                        elif opts.auto_fit:
+                            apply_auto_fit(cdp, idx, opts.overflow_tolerance_px)
+
+                        rslide = extract_render_slide_via_cdp(
+                            cdp=cdp,
+                            slide_idx=idx,
+                            ppt_w_in=ppt_w_in,
+                            ppt_h_in=ppt_h_in,
+                            vp_w=vp_w,
+                            vp_h=vp_h,
+                            mode=ir_mode,
+                            font_fallback=opts.font_fallback,
+                        )
+                        ir_slides.append(rslide)
+
+                    render_doc = build_render_document(
+                        title=title,
+                        slide_w_in=ppt_w_in,
+                        slide_h_in=ppt_h_in,
+                        slides=ir_slides,
+                        metadata={"mode": opts.output_format, "source": str(input_path)},
+                    )
+                    pptx_bytes, tpl_warns = build_pptx_from_render_document(render_doc, template_path=effective_template)
+                    template_warnings.extend(tpl_warns)
+                    page_count = len(ir_slides)
+                else:
+                    # pptx-exact
+                    pptx_slides: list[SlideSpec] = []
+                    for pos, idx in enumerate(selected_indices, start=1):
+                        notify(pos, len(selected_indices), f"Exporting PPTX slide {idx + 1} / {slide_count}...")
+                        _step_to_slide(cdp, idx)
+                        if need_preflight and preflight_report is not None:
+                            diag = run_preflight_on_slide(cdp, idx, opts.overflow_tolerance_px)
+                            fit_info = apply_auto_fit(cdp, idx, opts.overflow_tolerance_px) if opts.auto_fit else None
+                            append_slide_preflight_to_report(preflight_report, diag, fit_info)
+                        elif opts.auto_fit:
+                            apply_auto_fit(cdp, idx, opts.overflow_tolerance_px)
+
                         shot = cdp.call(
                             "Page.captureScreenshot",
                             {"format": "jpeg", "quality": 95, "fromSurface": True},
@@ -1006,16 +1188,27 @@ def convert_html(
                                     name="LinkHotspot",
                                 )
                             )
-                        spec = SlideSpec(
-                            images=[ImageItem(x_in=0.0, y_in=0.0, w_in=ppt_w_in, h_in=ppt_h_in, data=jpg_data, ext="jpeg", name="SlideImage")],
-                            shapes=shapes,
-                            notes=notes,
+                        pptx_slides.append(
+                            SlideSpec(
+                                images=[ImageItem(x_in=0.0, y_in=0.0, w_in=ppt_w_in, h_in=ppt_h_in, data=jpg_data, ext="jpeg", name="SlideImage")],
+                                shapes=shapes,
+                                notes=notes,
+                            )
                         )
-                    pptx_slides.append(spec)
+                    pptx_bytes, tpl_warns = build_pptx_from_slides_or_template(
+                        pptx_slides, slide_w_in=ppt_w_in, slide_h_in=ppt_h_in, title=title, template_path=effective_template
+                    )
+                    template_warnings.extend(tpl_warns)
+                    page_count = len(pptx_slides)
             else:
                 # Document -> PPTX viewport slices
+                if need_preflight and preflight_report is not None:
+                    diag = run_preflight_on_slide(cdp, 0, opts.overflow_tolerance_px)
+                    diag["overflows"] = [o for o in diag.get("overflows", []) if not (o.get("isRoot") and o.get("axis") == "vertical")]
+                    append_slide_preflight_to_report(preflight_report, diag)
                 doc_h = int(cdp.eval_js("Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)") or vp_h)
                 pages_n = max(1, (doc_h + vp_h - 1) // vp_h)
+                pptx_slides = []
                 for i in range(pages_n):
                     notify(i + 1, pages_n, f"Capturing page {i + 1} / {pages_n} for PPTX...")
                     cdp.eval_js(f"window.scrollTo(0, {i * vp_h})")
@@ -1031,20 +1224,28 @@ def convert_html(
                             images=[ImageItem(x_in=0.0, y_in=0.0, w_in=ppt_w_in, h_in=ppt_h_in, data=jpg_data, ext="jpeg", name=f"Page{i+1}")]
                         )
                     )
+                pptx_bytes, tpl_warns = build_pptx_from_slides_or_template(
+                    pptx_slides, slide_w_in=ppt_w_in, slide_h_in=ppt_h_in, title=title, template_path=effective_template
+                )
+                template_warnings.extend(tpl_warns)
+                page_count = len(pptx_slides)
 
-            title = str(cdp.eval_js("document.title") or input_path.stem)
-            pptx_bytes = build_pptx_bytes(pptx_slides, slide_w_in=ppt_w_in, slide_h_in=ppt_h_in, title=title)
             with open(output_path, "wb") as f:
                 f.write(pptx_bytes)
-            page_count = len(pptx_slides)
 
         elif detected_mode == "slides" and slide_count >= 1:
             _inject_slide_css(cdp, w_in, h_in, opts.hide_controls, opts.full_bleed)
 
             writer = PdfWriter()
-            for idx in range(slide_count):
-                notify(idx + 1, slide_count, f"Rendering slide {idx + 1} / {slide_count}...")
+            for pos, idx in enumerate(selected_indices, start=1):
+                notify(pos, len(selected_indices), f"Rendering slide {idx + 1} / {slide_count}...")
                 _step_to_slide(cdp, idx)
+                if need_preflight and preflight_report is not None:
+                    diag = run_preflight_on_slide(cdp, idx, opts.overflow_tolerance_px)
+                    fit_info = apply_auto_fit(cdp, idx, opts.overflow_tolerance_px) if opts.auto_fit else None
+                    append_slide_preflight_to_report(preflight_report, diag, fit_info)
+                elif opts.auto_fit:
+                    apply_auto_fit(cdp, idx, opts.overflow_tolerance_px)
 
                 if opts.render_type == "screenshot":
                     shot = cdp.call(
@@ -1075,10 +1276,12 @@ def convert_html(
                 if len(reader.pages) > 0:
                     writer.add_page(reader.pages[0])
 
-            title = cdp.eval_js("document.title") or input_path.stem
-            writer.add_metadata({"/Title": str(title), "/Producer": "Html2Pdf & PPTX Portable"})
+            title = str(cdp.eval_js("document.title") or input_path.stem)
+            writer.add_metadata({"/Title": title, "/Producer": "Html2Pdf & PPTX Portable"})
+            if opts.pdf_archival:
+                _attach_xmp_metadata(writer, title)
             try:
-                writer.compress_identical_objects(remove_identicals=True, remove_orphans=True)
+                writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
             except Exception:
                 pass
             with open(output_path, "wb") as f:
@@ -1088,15 +1291,17 @@ def convert_html(
         else:
             # Document -> PDF mode
             notify(1, 1, "Rendering document to PDF...")
+            if need_preflight and preflight_report is not None:
+                diag = run_preflight_on_slide(cdp, 0, opts.overflow_tolerance_px)
+                diag["overflows"] = [o for o in diag.get("overflows", []) if not (o.get("isRoot") and o.get("axis") == "vertical")]
+                append_slide_preflight_to_report(preflight_report, diag)
+
             cdp.call("Emulation.setEmulatedMedia", {"media": "print"})
             cdp.eval_js("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))", await_promise=True)
 
             use_css_page = opts.paper == "css"
             pw, ph = PAPER_SIZES_IN.get(opts.paper, (8.27, 11.69))
-            if opts.margin == "css":
-                mt, mr, mb, ml = MARGINS_IN["default"]
-            else:
-                mt, mr, mb, ml = MARGINS_IN.get(opts.margin, MARGINS_IN["default"])
+            mt, mr, mb, ml = MARGINS_IN.get("default" if opts.margin == "css" else opts.margin, MARGINS_IN["default"])
 
             pdf_params = {
                 "landscape": opts.landscape,
@@ -1106,23 +1311,81 @@ def convert_html(
                 "paperHeight": ph,
             }
             if opts.margin != "css":
-                pdf_params.update(
-                    {
-                        "marginTop": mt,
-                        "marginRight": mr,
-                        "marginBottom": mb,
-                        "marginLeft": ml,
-                    }
-                )
+                pdf_params.update({"marginTop": mt, "marginRight": mr, "marginBottom": mb, "marginLeft": ml})
 
             pdf_res = cdp.call("Page.printToPDF", pdf_params, timeout=90.0)
             pdf_bytes = base64.b64decode(pdf_res["data"])
-            with open(output_path, "wb") as f:
-                f.write(pdf_bytes)
-            page_count = len(PdfReader(io.BytesIO(pdf_bytes)).pages)
+            if opts.pdf_archival:
+                reader = PdfReader(io.BytesIO(pdf_bytes))
+                writer = PdfWriter()
+                for pg in reader.pages:
+                    writer.add_page(pg)
+                doc_title = str(cdp.eval_js("document.title") or input_path.stem)
+                writer.add_metadata({"/Title": doc_title, "/Producer": "Html2Pdf & PPTX Portable"})
+                _attach_xmp_metadata(writer, doc_title)
+                with open(output_path, "wb") as f:
+                    writer.write(f)
+                page_count = len(writer.pages)
+            else:
+                with open(output_path, "wb") as f:
+                    f.write(pdf_bytes)
+                page_count = len(PdfReader(io.BytesIO(pdf_bytes)).pages)
+
+        if preflight_report is not None and cdp.blocked_urls:
+            preflight_report.blocked_urls = list(cdp.blocked_urls)
+            for u in preflight_report.blocked_urls:
+                preflight_report.warnings.append(
+                    PreflightWarning(
+                        slide=0,
+                        category="blocked_url",
+                        severity="warning",
+                        message=f"Strict offline mode blocked external request: {u}",
+                        details={"url": u},
+                    )
+                )
+
+    out_size = output_path.stat().st_size if output_path.is_file() else 0
+    fidelity_dict: dict | None = None
+    saved_report_path: pathlib.Path | None = None
+    effective_fmt = "pdf-screenshot" if (opts.output_format == "pdf" and opts.render_type == "screenshot") else opts.output_format
+
+    if opts.validate or opts.report_path:
+        fidelity_dict = compute_fidelity_report(
+            input_file=str(input_path),
+            output_file=str(output_path),
+            output_format=effective_fmt,
+            detected_mode=detected_mode,
+            page_count=page_count,
+            output_size_bytes=out_size,
+            render_doc=render_doc,
+            preflight=preflight_report,
+            template_used=template_used,
+            template_warnings=template_warnings,
+            offline_strict=opts.offline_strict,
+            auto_fit=opts.auto_fit,
+        )
+        rpt_target = pathlib.Path(opts.report_path) if opts.report_path else output_path.with_suffix(".fidelity.json")
+        saved_report_path = save_fidelity_report(fidelity_dict, rpt_target)
 
     notify(page_count, page_count, "Done!")
-    return output_path, page_count, detected_mode
+    return ConvertResult(
+        output_path=output_path,
+        page_count=page_count,
+        detected_mode=detected_mode,
+        preflight_report=preflight_report,
+        fidelity_report=fidelity_dict,
+        report_path=saved_report_path,
+        warnings=template_warnings,
+    )
+
+
+def convert_html(
+    opts: ConvertOptions,
+    progress_cb: Callable[[int, int, str], None] | None = None,
+) -> tuple[pathlib.Path, int, str]:
+    """Backward-compatible wrapper returning (output_path, page_count, detected_mode)."""
+    res = convert_html_detailed(opts, progress_cb=progress_cb)
+    return res.output_path, res.page_count, res.detected_mode
 
 
 convert_html_to_pdf = convert_html

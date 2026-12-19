@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tables LTR & RTL Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Vazirmatn',Tahoma,Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 72px; background:#F8FAFB; color:#102B3A; }
+  .slide.active { display:block; }
+  table { border-collapse:collapse; width:100%; margin-top:24px; background:#fff; }
+  th, td { border:1px solid #cbd5e1; padding:12px 16px; font-size:20px; }
+  th { background:#102B3A; color:#fff; }
+</style>
+</head>
+<body>
+  <section class="slide active">
+    <h1>LTR Table</h1>
+    <table dir="ltr">
+      <thead><tr><th>Engine Mode</th><th>Editable</th><th>Fidelity</th></tr></thead>
+      <tbody>
+        <tr><td>pptx-exact</td><td>Notes + Links</td><td>Pixel-Exact</td></tr>
+        <tr><td>pptx-hybrid</td><td>Text, Tables, SVGs</td><td>High + Fallback</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section class="slide" dir="rtl" lang="fa">
+    <h1>جدول راست‌به‌چپ (RTL)</h1>
+    <table dir="rtl">
+      <thead><tr><th colspan="2">خلاصه عملکرد</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <tr><td>پشتیبانی RTL</td><td>کامل</td><td>تأیید‌شده</td></tr>
+        <tr><td>جداول بومی OOXML</td><td><span dir="ltr">a:tbl + rtl="1"</span></td><td>فعال</td></tr>
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

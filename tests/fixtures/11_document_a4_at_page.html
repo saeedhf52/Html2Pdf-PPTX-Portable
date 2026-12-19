@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Document A4 @page Fixture</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family:'Segoe UI',Arial,sans-serif; color:#1B2C34; line-height:1.7; font-size:12pt; }
+  h1 { color:#102B3A; border-bottom:2pt solid #1D7880; padding-bottom:6pt; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+  <h1>A4 Paginated Document Fixture</h1>
+  <p>Tests continuous document mode honoring <code>@page { size: A4; margin: 18mm; }</code>.</p>
+  <div class="page-break"></div>
+  <h2>Second Page</h2>
+  <p>Ensures multi-page PDF pagination remains intact.</p>
+</body>
+</html>

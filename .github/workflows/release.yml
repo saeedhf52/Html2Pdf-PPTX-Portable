@@ -35,6 +35,8 @@ jobs:
           python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_slides.pdf --cli
           python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_exact.pptx --format pptx-exact --cli
           python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_edit.pptx --format pptx-editable --cli
+          python src/html2pdf_pptx/app.py examples/sample_slides.html -o out_hybrid.pptx --format pptx-hybrid --validate --json --cli
+          python src/html2pdf_pptx/app.py examples/sample_slides.html --preflight-only --cli
           python src/html2pdf_pptx/app.py examples/sample_article.html -o out_doc.pdf --cli
 
       - name: Build portable Html2Pdf.exe

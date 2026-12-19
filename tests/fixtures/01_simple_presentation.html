@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Simple Presentation Fixture</title>
+<style>
+  html, body { margin:0; padding:0; width:1536px; height:864px; font-family:'Segoe UI',Arial,sans-serif; background:#0d222e; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:64px 80px; background:#F7F9FA; color:#102B3A; }
+  .slide.active { display:block; }
+  h1 { font-size:48px; margin:0 0 20px; }
+  p { font-size:24px; color:#334E5B; line-height:1.6; }
+  .box { margin-top:40px; padding:28px; background:#FFFFFF; border:1px solid #D4DFE2; border-radius:14px; }
+</style>
+</head>
+<body>
+  <section class="slide active" data-notes="Opening slide note">
+    <h1>Simple Presentation</h1>
+    <p>Baseline clean slide for regression testing across PDF, Exact, Editable, and Hybrid modes.</p>
+    <div class="box"><p>Clean native container with solid fill and subtle border.</p></div>
+  </section>
+  <section class="slide" data-notes="Second slide summary">
+    <h1>Second Slide</h1>
+    <p>Verifies multi-slide stepping and consistent page count.</p>
+  </section>
+</body>
+</html>

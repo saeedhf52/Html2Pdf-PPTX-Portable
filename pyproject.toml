@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "html2pdf-pptx-portable"
-version = "1.0.0"
-description = "Lightweight portable Windows HTML-to-PDF and PowerPoint (.pptx) converter powered by pre-installed Chrome/Edge via CDP."
+version = "1.2.0"
+description = "Local HTML Rendering & Export Engine for AI documents and presentations — Vector PDF, Exact/Editable/Hybrid PowerPoint (.pptx), Preflight, Fidelity Audit & MCP Server."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
 authors = [{ name = "SaeedHf52" }]
-keywords = ["html-to-pdf", "html-to-pptx", "powerpoint", "slides", "cdp", "rtl", "persian", "windows"]
+keywords = ["html-to-pdf", "html-to-pptx", "powerpoint", "hybrid-pptx", "cdp", "rtl", "persian", "arabic", "mcp", "preflight", "windows"]
 dependencies = [
   "pypdf>=6.0.0",
   "websockets>=13.0",
@@ -18,3 +18,4 @@ dependencies = [
 
 [project.scripts]
 html2pdf = "html2pdf_pptx.app:main"
+html2pdf-mcp = "html2pdf_pptx.mcp_server:main"

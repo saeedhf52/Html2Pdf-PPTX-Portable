@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hyperlinks & Speaker Notes Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Segoe UI',Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 72px; background:#FFFFFF; color:#102B3A; }
+  .slide.active { display:block; }
+  a { color:#1D7880; font-weight:700; }
+  .speaker-notes { display:none; }
+</style>
+</head>
+<body>
+  <section class="slide active" data-notes="Mention GitHub repository and MIT license.">
+    <h1>Links &amp; Speaker Notes (data-notes)</h1>
+    <p>Visit <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable">Html2Pdf &amp; PPTX Portable on GitHub</a>.</p>
+  </section>
+  <section class="slide">
+    <h1>Notes Element Convention</h1>
+    <p>Docs: <a href="https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/">Project Website</a>.</p>
+    <aside class="speaker-notes">Hidden DOM speaker notes extracted into PPTX Notes Slide.</aside>
+  </section>
+</body>
+</html>

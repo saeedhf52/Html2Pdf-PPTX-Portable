@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>Mixed RTL/LTR BiDi Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Vazirmatn',Tahoma,Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 72px; background:#FFFFFF; color:#102B3A; }
+  .slide.active { display:block; }
+  h1 { font-size:38px; color:#1D7880; }
+  p { font-size:22px; line-height:1.85; }
+</style>
+</head>
+<body>
+  <section class="slide active">
+    <h1>متن ترکیبی فارسی و <span dir="ltr">English BiDi</span></h1>
+    <p>نسخه <span dir="ltr">v1.2.0</span> ابزار <span dir="ltr">Html2Pdf &amp; PPTX Portable</span> از پروتکل <span dir="ltr">Chrome DevTools Protocol (CDP)</span> استفاده می‌کند.</p>
+    <p>مثال تو در تو: «مستندات <span dir="ltr">API (see: <span dir="rtl">راهنمای فارسی</span> v2.0)</span> آماده است.»</p>
+  </section>
+  <section class="slide" lang="ar" dir="rtl">
+    <h1>نص مختلط عربي و <span dir="ltr">LTR Technical Terms</span></h1>
+    <p>يدعم المحرك التصدير عبر <span dir="ltr">pptx-hybrid</span> مع الحفاظ على الترتيب الصحيح للأرقام: ٢٠٢٦ و 2026.</p>
+  </section>
+</body>
+</html>

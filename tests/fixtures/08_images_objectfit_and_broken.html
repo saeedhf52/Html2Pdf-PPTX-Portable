@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Images object-fit & Broken Asset Preflight Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Segoe UI',Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 72px; background:#F7F9FA; color:#102B3A; }
+  .slide.active { display:block; }
+  .cover-box { width:360px; height:220px; overflow:hidden; border-radius:16px; display:inline-block; }
+  .cover-box img { width:100%; height:100%; object-fit:cover; display:block; }
+</style>
+</head>
+<body>
+  <section class="slide active">
+    <h1>Images &amp; Preflight Check</h1>
+    <div class="cover-box">
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><rect width='400' height='400' fill='%231D7880'/><circle cx='200' cy='200' r='110' fill='%23C69A50'/></svg>" alt="Embedded sample" />
+    </div>
+    <img src="nonexistent_image_404.png" alt="Broken asset for preflight test" style="margin-left:32px;" />
+  </section>
+  <section class="slide"><h1>Slide 2</h1></section>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>RTL 15-Scenario Benchmark Suite</title>
+<style>
+  html, body { margin:0; padding:0; width:1536px; height:864px; overflow:hidden; font-family:'Vazirmatn',Tahoma,'Segoe UI',Arial,sans-serif; background:#0d222e; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 76px; background:#F8FAFB; color:#102B3A; }
+  .slide.active { display:block; }
+  h1 { font-size:38px; margin:0 0 18px; color:#102B3A; border-bottom:3px solid #C69A50; padding-bottom:10px; }
+  h2 { font-size:28px; margin:14px 0 8px; color:#1D7880; }
+  h3 { font-size:22px; margin:10px 0 6px; color:#173D4B; }
+  p, li { font-size:22px; line-height:1.8; margin:8px 0; }
+  a { color:#1D7880; font-weight:700; }
+  table { border-collapse:collapse; width:100%; margin-top:20px; background:#fff; }
+  th, td { border:1px solid #cbd5e1; padding:12px 16px; font-size:20px; text-align:right; }
+  th { background:#102B3A; color:#fff; }
+  .accent { color:#C69A50; font-weight:700; }
+  .teal { color:#1D7880; }
+</style>
+</head>
+<body>
+  <!-- 1. Pure Persian -->
+  <section class="slide active" lang="fa" dir="rtl" data-notes="سناریو ۱: متن خالص فارسی">
+    <h1>۱. متن خالص فارسی</h1>
+    <p>موتور رندر محلی برای تبدیل اسناد و ارائه‌های هوش مصنوعی به فایل‌های حرفه‌ای و استاندارد بدون نیاز به ارسال فایل به سرورهای ابری.</p>
+  </section>
+
+  <!-- 2. Pure Arabic -->
+  <section class="slide" lang="ar" dir="rtl" data-notes="سيناريو ٢: نص عربي خالص">
+    <h1>٢. نص عربي خالص</h1>
+    <p>محرك محلي لتحويل ملفات الويب والعروض التقديمية إلى مستندات احترافية عالية الدقة مع الحفاظ الكامل على التنسيق العربي.</p>
+  </section>
+
+  <!-- 3. Mixed Persian + English -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۳. ترکیب فارسی و انگلیسی</h1>
+    <p>پروژه <span dir="ltr">Html2Pdf &amp; PPTX Portable</span> با استفاده از <span dir="ltr">Chrome DevTools Protocol</span> خروجی <span dir="ltr">pptx-hybrid</span> تولید می‌کند.</p>
+  </section>
+
+  <!-- 4. Mixed Arabic + English -->
+  <section class="slide" lang="ar" dir="rtl">
+    <h1>٤. مزيج عربي وإنجليزي</h1>
+    <p>يدعم النظام التصدير عبر <span dir="ltr">Vector PDF</span> و <span dir="ltr">OOXML Hybrid PPTX</span> مع تحكم كامل في <span dir="ltr">RTL/LTR</span>.</p>
+  </section>
+
+  <!-- 5. Persian / Eastern Arabic numerals -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۵. اعداد فارسی و عربی شرقی</h1>
+    <p>اعداد فارسی: ۰۱۲۳۴۵۶۷۸۹ — سال ۱۴۰۵ — درصد پیشرفت: ۹۸٫۵٪</p>
+    <p lang="ar">أرقام عربية شرقية: ٠١٢٣٤٥٦٧٨٩ — العام ٢٠٢٦</p>
+  </section>
+
+  <!-- 6. Latin numerals inside RTL -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۶. اعداد لاتین درون جمله راست‌به‌چپ</h1>
+    <p>نسخه 1.2.0 دارای 15 سناریوی تست، 4 حالت خروجی و حجم تقریبی 18 MB است.</p>
+  </section>
+
+  <!-- 7. Punctuation around RTL/LTR boundaries -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۷. علائم نگارشی در مرز جهت‌ها</h1>
+    <p>آیا «موتور ترکیبی (<span dir="ltr">Hybrid</span>)» آماده است؟ بله؛ زمان اجرا: کمتر از 3 ثانیه، بدون وابستگی سنگین!</p>
+  </section>
+
+  <!-- 8. Bold / italic / colored mixed runs -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۸. سبک‌های پررنگ، مورب و رنگی</h1>
+    <p>این متن شامل <strong>بخش پررنگ فارسی</strong>، <em class="teal">عبارت مورب</em> و <span class="accent" dir="ltr"><strong>Colored Bold English</strong></span> است.</p>
+  </section>
+
+  <!-- 9. Hyperlinks inside RTL sentences -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۹. پیوندهای فعال درون متن فارسی</h1>
+    <p>برای دریافت آخرین نسخه به <a href="https://github.com/saeedhf52/Html2Pdf-PPTX-Portable">صفحه گیت‌هاب پروژه</a> مراجعه کنید.</p>
+  </section>
+
+  <!-- 10. Multiline wrapped RTL paragraph -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۰. پاراگراف چندخطی راست‌به‌چپ</h1>
+    <p>این یک پاراگراف چندخطی طولانی برای بررسی نحوه شکست خطوط، ترازبندی راست‌به‌چپ، فاصله مناسب میان خطوط و جلوگیری از جابه‌جایی ناخواسته واژه‌ها هنگام تبدیل از مرورگر به پاورپوینت و پی‌دی‌اف است.</p>
+  </section>
+
+  <!-- 11. RTL bulleted & numbered lists -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۱. فهرست‌های بولت‌دار و شماره‌دار</h1>
+    <ul>
+      <li>خروجی برداری PDF با متن قابل جست‌وجو</li>
+      <li>خروجی ترکیبی Hybrid با جداول بومی</li>
+    </ul>
+    <ol>
+      <li>بررسی پیش‌پرواز (Preflight)</li>
+      <li>ممیزی وفاداری خروجی</li>
+    </ol>
+  </section>
+
+  <!-- 12. RTL tables -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۲. جدول راست‌به‌چپ (RTL Table)</h1>
+    <table dir="rtl">
+      <thead><tr><th>ستون اول (راست)</th><th>ستون دوم</th><th>مقدار</th></tr></thead>
+      <tbody>
+        <tr><td>کیفیت متن</td><td>بومی</td><td>عالی</td></tr>
+        <tr><td>جهت جدول</td><td><span dir="ltr">rtl="1"</span></td><td>تأیید</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 13. Web font fallback behavior -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۳. رفتار فونت جایگزین در حالت آفلاین</h1>
+    <p>در صورت عدم دسترسی به فونت وب، متن فارسی با فونت محلی جایگزین خوانا باقی می‌ماند.</p>
+  </section>
+
+  <!-- 14. Heading hierarchies & font sizes -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۴. تیتر سطح یک</h1>
+    <h2>تیتر سطح دو با اندازه متوسط</h2>
+    <h3>تیتر سطح سه برای جزئیات</h3>
+    <p>متن بدنه معمولی برای مقایسه سلسله‌مراتب تایپوگرافی.</p>
+  </section>
+
+  <!-- 15. Deeply nested dir="ltr" inside dir="rtl" and vice versa -->
+  <section class="slide" lang="fa" dir="rtl">
+    <h1>۱۵. تودرتویی عمیق جهت‌ها</h1>
+    <p>قالب <span dir="ltr">outer(<span dir="rtl">درونی «فارسی» <span dir="ltr">inner-42</span></span>)</span> بدون به‌هم‌ریختگی نمایش داده می‌شود.</p>
+  </section>
+</body>
+</html>

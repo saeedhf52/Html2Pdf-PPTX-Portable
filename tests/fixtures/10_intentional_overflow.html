@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Intentional Vertical Overflow Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Segoe UI',Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:48px 72px; background:#FFFFFF; color:#102B3A; }
+  .slide.active { display:block; }
+  .overflow-block { height:940px; background:#EFF4F5; padding:24px; border:2px dashed #C69A50; font-size:24px; }
+</style>
+</head>
+<body>
+  <section class="slide active">
+    <h1>Overflow Guard Test</h1>
+    <div class="overflow-block">This block intentionally overflows vertically past 864px for Preflight &amp; --auto-fit verification.</div>
+  </section>
+  <section class="slide"><h1>Normal Slide</h1><p>Fits cleanly.</p></section>
+</body>
+</html>

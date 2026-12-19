@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Modern CSS Glassmorphism Fixture</title>
+<style>
+  html, body { margin:0; width:1536px; height:864px; overflow:hidden; font-family:'Segoe UI',Arial,sans-serif; }
+  .slide { display:none; width:1536px; height:864px; box-sizing:border-box; padding:56px 72px;
+    background: radial-gradient(circle at 80% 15%, rgba(41,182,191,0.45), transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(198,154,80,0.35), transparent 50%),
+                #08151d; color:#edf4f6; }
+  .slide.active { display:block; }
+  .glass-card { margin-top:36px; padding:32px; width:680px; border-radius:20px;
+    background: rgba(255,255,255,0.09); backdrop-filter: blur(14px);
+    border:1px solid rgba(255,255,255,0.18); box-shadow:0 24px 60px rgba(0,0,0,0.45); }
+  h1 { font-size:44px; margin:0 0 12px; }
+  p { font-size:22px; line-height:1.6; color:#cfe0e6; }
+</style>
+</head>
+<body>
+  <section class="slide active" data-notes="Triggers Hybrid Strategy B visual backdrop separation.">
+    <h1>Modern CSS Glassmorphism</h1>
+    <div class="glass-card">
+      <p>This translucent blurred card stays pixel-exact in the backdrop layer while this text remains natively editable in PowerPoint.</p>
+    </div>
+  </section>
+  <section class="slide"><h1>Clean Follow-up</h1><p>Second slide.</p></section>
+</body>
+</html>

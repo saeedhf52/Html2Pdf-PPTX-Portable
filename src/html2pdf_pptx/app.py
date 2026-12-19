@@ -4,20 +4,28 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import glob
 import json
 import os
 import pathlib
 import re
 import sys
+import tempfile
 import threading
+import time
 import tkinter as tk
 import webbrowser
 from tkinter import filedialog, messagebox, ttk
 
-from cdp_engine import ConvertOptions, convert_html, find_browser
+from cdp_engine import ConvertOptions, convert_html, convert_html_detailed, find_browser
+from fidelity import format_fidelity_summary
 from i18n import LANG_META, STRINGS, detect_default_lang
+from markdown_input import markdown_to_html
+import mcp_server
+from preflight import preflight_html_file
 
 REPO_URL = "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable"
+SITE_URL = "https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/"
 
 # Palette aligned with presentation design
 C_NAVY = "#102B3A"
@@ -107,13 +115,13 @@ def _inspect_html_quick(path: pathlib.Path) -> tuple[int, str]:
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="Html2Pdf",
-        description="Lightweight portable HTML-to-PDF & PowerPoint (.pptx) converter powered by Chrome/Edge.",
+        description="Local HTML Rendering & Export Engine for AI Documents and Presentations (PDF & PowerPoint).",
     )
-    p.add_argument("input", nargs="?", help="Input HTML/HTM file path")
-    p.add_argument("-o", "--output", help="Output file path (.pdf or .pptx)")
+    p.add_argument("input", nargs="?", help="Input HTML/HTM/MD file path (or glob/dir with --batch)")
+    p.add_argument("-o", "--output", help="Output file path (.pdf/.pptx) or output directory with --batch")
     p.add_argument(
         "--format",
-        choices=["pdf", "pptx-exact", "pptx-editable"],
+        choices=["pdf", "pptx-exact", "pptx-editable", "pptx-hybrid"],
         default=None,
         help="Output format (auto-inferred from -o extension if omitted, default: pdf)",
     )
@@ -126,6 +134,20 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--margin", choices=["css", "default", "minimal", "none"], default="css", help="Document PDF margin")
     p.add_argument("--landscape", action="store_true", help="Landscape orientation for document PDF mode")
     p.add_argument("--scale", type=float, default=2.0, help="Device scale factor for screenshot / pptx-exact (default: 2.0)")
+    p.add_argument("--slides", default=None, help="1-based slide subset to export, e.g. '1,3-6,9'")
+    p.add_argument("--auto-fit", action="store_true", help="Safely scale overflowing slides to fit viewport")
+    p.add_argument("--offline-strict", action="store_true", help="Block external HTTP/HTTPS requests via CDP Fetch interception")
+    p.add_argument("--font-fallback", default=None, help="Local RTL/system fallback font family when web fonts are unavailable")
+    p.add_argument("--template", default=None, help="Optional corporate .pptx template path for Slide Master injection")
+    p.add_argument("--validate", action="store_true", help="Run preflight checks and save *.fidelity.json audit report")
+    p.add_argument("--report", default=None, help="Custom output path for the fidelity JSON report")
+    p.add_argument("--strict", action="store_true", help="Exit with code 3 when preflight/validation reports errors")
+    p.add_argument("--preflight-only", action="store_true", help="Run preflight inspection without exporting")
+    p.add_argument("--pdf-archival", action="store_true", help="Attach Dublin Core XMP archival metadata to PDF outputs")
+    p.add_argument("--json", dest="json_output", action="store_true", help="Emit machine-readable JSON only to stdout")
+    p.add_argument("--batch", action="store_true", help="Batch-convert a directory or glob pattern of HTML/MD files")
+    p.add_argument("--watch", action="store_true", help="Watch input file for changes and rebuild automatically")
+    p.add_argument("--mcp", action="store_true", help="Run as a local stdio MCP server for AI coding agents")
     p.add_argument("--browser", help="Optional custom path to chrome.exe or msedge.exe")
     p.add_argument("--lang", choices=["en", "fa", "ar"], default=None, help="UI language (en, fa, ar)")
     p.add_argument("--cli", action="store_true", help="Run strictly in CLI mode without GUI")
@@ -167,6 +189,11 @@ class Html2PdfApp:
         self.paper_var = tk.StringVar(value="css")
         self.margin_var = tk.StringVar(value="css")
         self.landscape_var = tk.BooleanVar(value=False)
+        self.validate_var = tk.BooleanVar(value=False)
+        self.offline_strict_var = tk.BooleanVar(value=False)
+        self.auto_fit_var = tk.BooleanVar(value=False)
+        self.template_var = tk.StringVar(value="")
+        self.slides_var = tk.StringVar(value="")
         self.browser_var = tk.StringVar(value="")
         self.browser_badge_var = tk.StringVar()
         self.drop_title_var = tk.StringVar()
@@ -180,6 +207,7 @@ class Html2PdfApp:
         self._format_cards: dict[str, dict] = {}
         self._pdf_only_widgets: list[tk.Widget] = []
         self._doc_only_widgets: list[tk.Widget] = []
+        self._pptx_only_widgets: list[tk.Widget] = []
         self._rtl_controls: list[tuple[tk.Widget, tk.Widget, callable]] = []
         self._trace_ids: list[tuple[tk.Variable, str]] = []
 
@@ -353,6 +381,7 @@ class Html2PdfApp:
         self._format_cards.clear()
         self._pdf_only_widgets.clear()
         self._doc_only_widgets.clear()
+        self._pptx_only_widgets.clear()
         self._rtl_controls.clear()
 
         for child in self.root.winfo_children():
@@ -532,32 +561,39 @@ class Html2PdfApp:
             lbl = tk.Label(path_grid, text=lbl_txt, bg=C_CARD, fg=lfg, font=lfont, width=12, anchor=txt_anchor)
             lbl.grid(row=r_i, column=lbl_col, sticky=txt_anchor, padx=lbl_pad, pady=3)
 
-        # Card 2: Format Cards
-        c2 = self._make_card(body, padx=14, pady=10)
-        tk.Label(c2, text=self._t("section_format"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 8))
+        # Card 2: Format Cards (2x2 compact grid)
+        c2 = self._make_card(body, padx=14, pady=9)
+        tk.Label(c2, text=self._t("section_format"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 6))
 
         fmt_grid = tk.Frame(c2, bg=C_CARD)
         fmt_grid.pack(fill="x")
-        for col in range(3):
+        for col in range(2):
             fmt_grid.columnconfigure(col, weight=1, uniform="fmt")
 
-        col_order = (2, 1, 0) if is_rtl else (0, 1, 2)
+        left_col, right_col = (1, 0) if is_rtl else (0, 1)
         specs = [
-            ("pdf", col_order[0], self._t("fmt_pdf_title"), self._t("fmt_pdf_desc")),
-            ("pptx-exact", col_order[1], self._t("fmt_pptx_exact_title"), self._t("fmt_pptx_exact_desc")),
-            ("pptx-editable", col_order[2], self._t("fmt_pptx_edit_title"), self._t("fmt_pptx_edit_desc")),
+            ("pdf", 0, left_col, self._t("fmt_pdf_title"), self._t("fmt_pdf_desc")),
+            ("pptx-hybrid", 0, right_col, self._t("fmt_pptx_hybrid_title"), self._t("fmt_pptx_hybrid_desc")),
+            ("pptx-exact", 1, left_col, self._t("fmt_pptx_exact_title"), self._t("fmt_pptx_exact_desc")),
+            ("pptx-editable", 1, right_col, self._t("fmt_pptx_edit_title"), self._t("fmt_pptx_edit_desc")),
         ]
-        for key, col_idx, title_txt, desc_txt in specs:
-            card = tk.Frame(fmt_grid, bg="#F8FAFA", highlightbackground=C_BORDER, highlightthickness=1, padx=10, pady=8, cursor="hand2")
-            card.grid(row=0, column=col_idx, sticky="nsew", padx=(0 if col_idx == 0 else 5, 0 if col_idx == 2 else 5))
+        for key, row_idx, col_idx, title_txt, desc_txt in specs:
+            card = tk.Frame(fmt_grid, bg="#F8FAFA", highlightbackground=C_BORDER, highlightthickness=1, padx=10, pady=6, cursor="hand2")
+            card.grid(
+                row=row_idx,
+                column=col_idx,
+                sticky="nsew",
+                padx=(0 if col_idx == 0 else 4, 0 if col_idx == 1 else 4),
+                pady=(0 if row_idx == 0 else 5, 0),
+            )
             top_line = tk.Frame(card, bg="#F8FAFA")
             top_line.pack(fill="x")
             badge = tk.Label(top_line, text="", bg="#F8FAFA", fg=C_TEAL, font=(ff, 8, "bold"), cursor="hand2")
             badge.pack(side=secondary_side)
             ttl = tk.Label(top_line, text=title_txt, bg="#F8FAFA", fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor, cursor="hand2")
             ttl.pack(side=primary_side)
-            dsc = tk.Label(card, text=desc_txt, bg="#F8FAFA", fg=C_MUTED, font=(ff, 8), justify=txt_justify, wraplength=215, anchor=txt_anchor, cursor="hand2")
-            dsc.pack(fill="x", pady=(4, 0))
+            dsc = tk.Label(card, text=desc_txt, bg="#F8FAFA", fg=C_MUTED, font=(ff, 8), justify=txt_justify, wraplength=340, anchor=txt_anchor, cursor="hand2")
+            dsc.pack(fill="x", pady=(2, 0))
             self._format_cards[key] = {"frame": card, "top": top_line, "badge": badge, "title": ttl, "desc": dsc}
             for w in (card, top_line, badge, ttl, dsc):
                 w.bind("<Button-1>", lambda _e, k=key: self.format_var.set(k))
@@ -616,6 +652,41 @@ class Html2PdfApp:
         self._doc_only_widgets.extend([cb_paper, cb_margin])
 
         self._doc_only_widgets.append(self._make_opt_check(pdf_col, self._t("chk_landscape"), self.landscape_var))
+
+        # Card 4: Compact Engine, Validation & Template Options
+        c4 = self._make_card(body, padx=14, pady=8)
+        tk.Label(c4, text=self._t("section_advanced"), bg=C_CARD, fg=C_NAVY, font=(ff, 9, "bold"), anchor=txt_anchor).pack(fill="x", pady=(0, 4))
+
+        adv_checks = tk.Frame(c4, bg=C_CARD)
+        adv_checks.pack(fill="x")
+        for ck_i in range(3):
+            adv_checks.columnconfigure(ck_i, weight=1)
+        ck_cols = (2, 1, 0) if is_rtl else (0, 1, 2)
+        for ck_col, ck_var, ck_key in (
+            (ck_cols[0], self.validate_var, "chk_validate"),
+            (ck_cols[1], self.offline_strict_var, "chk_offline_strict"),
+            (ck_cols[2], self.auto_fit_var, "chk_auto_fit"),
+        ):
+            holder = tk.Frame(adv_checks, bg=C_CARD)
+            holder.grid(row=0, column=ck_col, sticky="ew")
+            self._make_opt_check(holder, self._t(ck_key), ck_var)
+
+        adv_row = tk.Frame(c4, bg=C_CARD)
+        adv_row.pack(fill="x", pady=(6, 0))
+        lbl_tpl = tk.Label(adv_row, text=self._t("lbl_template"), bg=C_CARD, fg=C_INK, font=(ff, 8))
+        lbl_tpl.pack(side=primary_side)
+        ent_tpl = tk.Entry(adv_row, textvariable=self.template_var, relief="solid", bd=1, font=("Segoe UI", 8), fg=C_INK, bg="#FAFCFC", width=28)
+        ent_tpl.pack(side=primary_side, fill="x", expand=True, padx=6, ipady=2)
+        btn_tpl = self._make_flat_btn(adv_row, self._t("btn_browse_tpl"), self._browse_template, padx=10, pady=3)
+        btn_tpl.pack(side=primary_side, padx=2)
+        btn_tpl_clr = self._make_flat_btn(adv_row, self._t("btn_clear_tpl"), lambda: self.template_var.set(""), padx=8, pady=3)
+        btn_tpl_clr.pack(side=primary_side, padx=(2, 10))
+        self._pptx_only_widgets.extend([lbl_tpl, ent_tpl, btn_tpl, btn_tpl_clr])
+
+        tk.Label(adv_row, text=self._t("lbl_slides"), bg=C_CARD, fg=C_INK, font=(ff, 8)).pack(side=primary_side)
+        ent_slides = tk.Entry(adv_row, textvariable=self.slides_var, relief="solid", bd=1, font=("Segoe UI", 8), fg=C_INK, bg="#FAFCFC", width=9)
+        ent_slides.pack(side=primary_side, padx=(4, 4), ipady=2)
+        tk.Label(adv_row, text=self._t("slides_hint"), bg=C_CARD, fg=C_MUTED, font=(ff, 8)).pack(side=primary_side)
 
         self._on_format_changed()
         self._refresh_dynamic_texts()
@@ -703,6 +774,9 @@ class Html2PdfApp:
         self._make_flat_btn(
             btns, self._t("about_btn_github"), lambda: webbrowser.open(REPO_URL), bg=C_TEAL, fg="#FFFFFF", hover_bg=C_TEAL_DARK, bold=True, padx=14, pady=7
         ).pack(side=p_side)
+        self._make_flat_btn(
+            btns, self._t("about_btn_site"), lambda: webbrowser.open(SITE_URL), bg=C_GOLD_SOFT, fg="#7A571F", hover_bg="#F3E5CA", bold=True, padx=12, pady=7
+        ).pack(side=p_side, padx=(0, 8) if is_rtl else (8, 0))
         self._make_flat_btn(btns, self._t("about_btn_close"), dlg.destroy, padx=14, pady=7).pack(side="left" if is_rtl else "right")
 
         dlg.update_idletasks()
@@ -733,6 +807,12 @@ class Html2PdfApp:
                 w._disabled = not is_pdf  # type: ignore[attr-defined]
             else:
                 w.configure(state="normal" if is_pdf else "disabled")
+
+        for w in self._pptx_only_widgets:
+            if isinstance(w, tk.Label):
+                w.configure(fg=C_INK if not is_pdf else "#9BAAB0")
+            else:
+                w.configure(state="normal" if not is_pdf else "disabled")
 
         for _row, _lbl, refresh_fn in self._rtl_controls:
             refresh_fn()
@@ -787,10 +867,18 @@ class Html2PdfApp:
     def _browse_input(self) -> None:
         path = filedialog.askopenfilename(
             title=self._t_raw("dlg_html_title"),
-            filetypes=[("HTML files", "*.html *.htm"), ("All files", "*.*")],
+            filetypes=[("HTML & Markdown", "*.html *.htm *.md *.markdown"), ("HTML files", "*.html *.htm"), ("All files", "*.*")],
         )
         if path:
             self._set_input_file(pathlib.Path(path))
+
+    def _browse_template(self) -> None:
+        path = filedialog.askopenfilename(
+            title=self._t_raw("dlg_tpl_title"),
+            filetypes=[("PowerPoint Template / Deck", "*.pptx"), ("All files", "*.*")],
+        )
+        if path:
+            self.template_var.set(path)
 
     def _browse_output(self) -> None:
         ext = self._target_ext()
@@ -823,6 +911,16 @@ class Html2PdfApp:
             cmd += " --render screenshot"
         if self.mode_var.get() != "auto":
             cmd += f" --mode {self.mode_var.get()}"
+        if self.validate_var.get():
+            cmd += " --validate"
+        if self.offline_strict_var.get():
+            cmd += " --offline-strict"
+        if self.auto_fit_var.get():
+            cmd += " --auto-fit"
+        if self.slides_var.get().strip():
+            cmd += f' --slides "{self.slides_var.get().strip()}"'
+        if fmt.startswith("pptx") and self.template_var.get().strip():
+            cmd += f' --template "{self.template_var.get().strip()}"'
         cmd += " --cli"
         self.root.clipboard_clear()
         self.root.clipboard_append(cmd)
@@ -853,6 +951,8 @@ class Html2PdfApp:
         out_path = pathlib.Path(out_str) if out_str else in_path.with_suffix(ext)
         self.output_var.set(str(out_path))
 
+        tpl_str = self.template_var.get().strip().strip('"')
+        slides_str = self.slides_var.get().strip()
         opts = ConvertOptions(
             input_path=in_path,
             output_path=out_path,
@@ -866,6 +966,11 @@ class Html2PdfApp:
             margin=self.margin_var.get(),
             landscape=self.landscape_var.get(),
             browser_path=self.browser_var.get().strip() or None,
+            slides=slides_str or None,
+            auto_fit=self.auto_fit_var.get(),
+            offline_strict=self.offline_strict_var.get(),
+            template_path=pathlib.Path(tpl_str) if (tpl_str and self.format_var.get().startswith("pptx")) else None,
+            validate=self.validate_var.get(),
         )
 
         self._set_busy(True)
@@ -882,16 +987,28 @@ class Html2PdfApp:
                     self.status_var.set(msg),
                 ))
 
+            tmp_html: pathlib.Path | None = None
             try:
-                res_path, pages, _mode = convert_html(opts, progress_cb=on_prog)
-                size_kb = res_path.stat().st_size / 1024.0
+                html_in, tmp_html = _prepare_input_file(in_path, opts.mode)
+                opts.input_path = html_in
+                res = convert_html_detailed(opts, progress_cb=on_prog)
+                size_kb = res.output_path.stat().st_size / 1024.0
                 size_txt = f"{size_kb/1024:.2f} MB" if size_kb >= 1024 else f"{size_kb:.0f} KB"
 
                 def done_ui() -> None:
-                    self._last_output = res_path
+                    self._last_output = res.output_path
                     self.progress.configure(value=100)
                     self.pct_var.set("100%")
-                    self.status_var.set(self._t("status_done", pages=pages, fmt=opts.output_format, size=size_txt))
+                    if res.fidelity_report:
+                        sc = float(res.fidelity_report.get("scores", {}).get("structural_editability_score", 0.0))
+                        wc = len(res.fidelity_report.get("warnings") or [])
+                        self.status_var.set(self._t("status_done_fidelity", pages=res.page_count, fmt=opts.output_format, score=sc, warns=wc))
+                        summary = format_fidelity_summary(res.fidelity_report)
+                        if res.report_path:
+                            summary += f"\nReport: {res.report_path}"
+                        messagebox.showinfo(self._t_raw("fidelity_dlg_title"), summary)
+                    else:
+                        self.status_var.set(self._t("status_done", pages=res.page_count, fmt=opts.output_format, size=size_txt))
                     self._set_busy(False)
                     self.open_out_btn.configure(state="normal")
                     self.open_dir_btn.configure(state="normal")
@@ -906,6 +1023,12 @@ class Html2PdfApp:
                     messagebox.showerror(self._t_raw("err_convert_title"), err_msg)
 
                 self.root.after(0, err_ui)
+            finally:
+                if tmp_html and tmp_html.is_file():
+                    try:
+                        tmp_html.unlink()
+                    except Exception:
+                        pass
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -921,12 +1044,163 @@ class Html2PdfApp:
         self.root.mainloop()
 
 
+def _prepare_input_file(src: pathlib.Path, mode: str) -> tuple[pathlib.Path, pathlib.Path | None]:
+    """If src is Markdown, render to a temporary styled HTML file and return (html_path, temp_to_delete)."""
+    if src.suffix.lower() in (".md", ".markdown"):
+        md_text = src.read_text(encoding="utf-8")
+        html_str = markdown_to_html(md_text, title=src.stem, mode=mode)
+        fd, tmp_name = tempfile.mkstemp(prefix="h2p_md_", suffix=".html")
+        os.close(fd)
+        tmp_path = pathlib.Path(tmp_name)
+        tmp_path.write_text(html_str, encoding="utf-8")
+        return tmp_path, tmp_path
+    return src, None
+
+
+def _run_single_cli(args: argparse.Namespace, in_path: pathlib.Path, out_path: pathlib.Path) -> tuple[int, dict]:
+    fmt = args.format
+    if fmt is None:
+        if out_path.suffix.lower() == ".pptx":
+            fmt = "pptx-exact"
+        else:
+            fmt = "pdf"
+
+    html_in, tmp_html = _prepare_input_file(in_path, args.mode)
+    log_stream = sys.stderr if args.json_output else sys.stdout
+    try:
+        if args.preflight_only:
+            rpt = preflight_html_file(
+                input_path=html_in,
+                slide_ratio=args.slide_ratio,
+                mode=args.mode,
+                offline_strict=args.offline_strict,
+                slides_spec=args.slides,
+                browser_path=args.browser,
+                font_fallback=args.font_fallback,
+            )
+            data = rpt.to_dict()
+            data["input_file"] = str(in_path)
+            if args.report:
+                rp = pathlib.Path(args.report).resolve()
+                rp.parent.mkdir(parents=True, exist_ok=True)
+                rp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            code = 3 if (args.strict and not rpt.passed) else 0
+            return code, data
+
+        def on_prog(cur: int, total: int, msg: str) -> None:
+            print(f"[{cur}/{total}] {msg}", file=log_stream)
+
+        opts = ConvertOptions(
+            input_path=html_in,
+            output_path=out_path,
+            output_format=fmt,
+            mode=args.mode,
+            render_type=args.render,
+            slide_ratio=args.slide_ratio,
+            full_bleed=not args.framed,
+            hide_controls=not args.keep_controls,
+            paper=args.paper,
+            margin=args.margin,
+            landscape=args.landscape,
+            scale=args.scale,
+            browser_path=args.browser,
+            slides=args.slides,
+            auto_fit=args.auto_fit,
+            offline_strict=args.offline_strict,
+            font_fallback=args.font_fallback,
+            template_path=pathlib.Path(args.template).resolve() if args.template else None,
+            validate=args.validate,
+            report_path=pathlib.Path(args.report).resolve() if args.report else None,
+            strict=args.strict,
+            pdf_archival=args.pdf_archival,
+        )
+        res = convert_html_detailed(opts, progress_cb=on_prog)
+        size_bytes = res.output_path.stat().st_size if res.output_path.is_file() else 0
+        payload: dict = {
+            "status": "ok",
+            "input_file": str(in_path),
+            "output_file": str(res.output_path),
+            "output_format": fmt,
+            "detected_mode": res.detected_mode,
+            "page_count": res.page_count,
+            "size_bytes": size_bytes,
+            "report_path": str(res.report_path) if res.report_path else None,
+            "warnings": res.warnings,
+            "validation_passed": res.fidelity_report.get("validation_passed") if res.fidelity_report else True,
+        }
+        if res.fidelity_report:
+            payload["fidelity"] = res.fidelity_report
+        code = 3 if (args.strict and not payload["validation_passed"]) else 0
+        return code, payload
+    finally:
+        if tmp_html and tmp_html.is_file():
+            try:
+                tmp_html.unlink()
+            except Exception:
+                pass
+
+
 def run_cli(args: argparse.Namespace) -> int:
     _attach_parent_console()
+    if args.mcp:
+        return mcp_server.main()
+
     if not args.input:
-        print("Error: input HTML file is required in CLI mode.", file=sys.stderr)
-        return 1
+        err = {"status": "error", "error": "Input HTML/MD file is required in CLI mode."}
+        if args.json_output:
+            print(json.dumps(err, ensure_ascii=False))
+        else:
+            print(f"Error: {err['error']}", file=sys.stderr)
+        return 2
+
+    if args.batch:
+        raw_pat = args.input
+        p_obj = pathlib.Path(raw_pat)
+        if p_obj.is_dir():
+            matched = sorted(
+                list(p_obj.glob("*.html")) + list(p_obj.glob("*.htm")) + list(p_obj.glob("*.md"))
+            )
+        else:
+            matched = sorted(pathlib.Path(m) for m in glob.glob(raw_pat, recursive=True) if pathlib.Path(m).is_file())
+        if not matched:
+            err = {"status": "error", "error": f"No files matched batch pattern: {raw_pat}"}
+            print(json.dumps(err, ensure_ascii=False) if args.json_output else err["error"], file=sys.stdout if args.json_output else sys.stderr)
+            return 2
+
+        fmt = args.format or "pdf"
+        default_ext = ".pptx" if fmt.startswith("pptx") else ".pdf"
+        out_dir = pathlib.Path(args.output).resolve() if args.output else matched[0].resolve().parent / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        results = []
+        worst_code = 0
+        for item in matched:
+            target = out_dir / f"{item.stem}{default_ext}"
+            try:
+                code, info = _run_single_cli(args, item.resolve(), target)
+            except ValueError as exc:
+                code, info = 2, {"status": "error", "input_file": str(item), "error": str(exc)}
+            except FileNotFoundError as exc:
+                code, info = 2, {"status": "error", "input_file": str(item), "error": str(exc)}
+            except Exception as exc:
+                code, info = 1, {"status": "error", "input_file": str(item), "error": str(exc)}
+            if code > worst_code:
+                worst_code = code
+            results.append({"exit_code": code, **info})
+        summary = {"status": "ok" if worst_code == 0 else "issues", "count": len(results), "output_dir": str(out_dir), "items": results}
+        if args.json_output:
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+        else:
+            print(f"Batch finished: {len(results)} files -> {out_dir} (exit={worst_code})")
+        return worst_code
+
     in_path = pathlib.Path(args.input).resolve()
+    if not in_path.is_file():
+        err = {"status": "error", "error": f"Input file not found: {in_path}"}
+        if args.json_output:
+            print(json.dumps(err, ensure_ascii=False))
+        else:
+            print(f"ERROR: {err['error']}", file=sys.stderr)
+        return 2
 
     fmt = args.format
     if fmt is None:
@@ -934,35 +1208,60 @@ def run_cli(args: argparse.Namespace) -> int:
             fmt = "pptx-exact"
         else:
             fmt = "pdf"
-
     default_ext = ".pptx" if fmt.startswith("pptx") else ".pdf"
     out_path = pathlib.Path(args.output).resolve() if args.output else in_path.with_suffix(default_ext)
 
-    opts = ConvertOptions(
-        input_path=in_path,
-        output_path=out_path,
-        output_format=fmt,
-        mode=args.mode,
-        render_type=args.render,
-        slide_ratio=args.slide_ratio,
-        full_bleed=not args.framed,
-        hide_controls=not args.keep_controls,
-        paper=args.paper,
-        margin=args.margin,
-        landscape=args.landscape,
-        scale=args.scale,
-        browser_path=args.browser,
-    )
-
-    def on_prog(cur: int, total: int, msg: str) -> None:
-        print(f"[{cur}/{total}] {msg}")
+    if args.watch:
+        print(f"Watching {in_path} for changes (Ctrl+C to stop)...", file=sys.stderr if args.json_output else sys.stdout)
+        last_mtime = -1.0
+        try:
+            while True:
+                if in_path.is_file():
+                    mt = in_path.stat().st_mtime
+                    if mt != last_mtime:
+                        last_mtime = mt
+                        try:
+                            code, info = _run_single_cli(args, in_path, out_path)
+                            if args.json_output:
+                                print(json.dumps(info, ensure_ascii=False), flush=True)
+                            else:
+                                print(f"Rebuilt ({code}): {out_path}", flush=True)
+                        except Exception as exc:
+                            print(f"Watch rebuild error: {exc}", file=sys.stderr, flush=True)
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            return 0
 
     try:
-        res_path, pages, mode = convert_html(opts, progress_cb=on_prog)
-        print(f"OK: {res_path} ({pages} pages, format={fmt}, mode={mode}, size={res_path.stat().st_size} bytes)")
-        return 0
+        code, info = _run_single_cli(args, in_path, out_path)
+        if args.json_output:
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+        elif args.preflight_only:
+            print(f"Preflight passed={info.get('passed')} errors={info.get('error_count')} warnings={info.get('warning_count')}")
+        else:
+            print(f"OK: {info['output_file']} ({info['page_count']} pages, format={info['output_format']}, mode={info['detected_mode']}, size={info['size_bytes']} bytes)")
+            if info.get("fidelity"):
+                print(format_fidelity_summary(info["fidelity"]))
+                if info.get("report_path"):
+                    print(f"Report: {info['report_path']}")
+        return code
+    except ValueError as exc:
+        if args.json_output:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"ERROR (invalid input): {exc}", file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        if args.json_output:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"ERROR (not found): {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        if args.json_output:
+            print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
 
@@ -972,6 +1271,9 @@ def main() -> int:
         Html2PdfApp().run()
         return 0
 
+    if "--mcp" in raw_args:
+        return mcp_server.main()
+
     if len(raw_args) == 1 and not raw_args[0].startswith("-") and pathlib.Path(raw_args[0]).is_file():
         Html2PdfApp(initial_input=raw_args[0], auto_start=True).run()
         return 0
@@ -980,7 +1282,7 @@ def main() -> int:
         _attach_parent_console()
     parser = build_arg_parser()
     args = parser.parse_args(raw_args)
-    if args.cli or args.output or args.format or any(a.startswith("-") and a != "--lang" for a in raw_args):
+    if args.cli or args.output or args.format or args.preflight_only or args.batch or args.watch or args.json_output or any(a.startswith("-") and a != "--lang" for a in raw_args):
         return run_cli(args)
 
     Html2PdfApp(initial_input=args.input, auto_start=bool(args.input), lang=args.lang).run()
