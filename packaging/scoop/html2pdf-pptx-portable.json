@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/download/v1.1.0/Html2Pdf.exe",
-      "hash": "9847288886549c21508eadfb3d6563155b0a22b94703c2010c8682d0bfd3a2a7"
+      "hash": "8bddb102dc316c695aad0656a4e17945fd7ddfd8f95dea008bb0ea08025ecd50"
     }
   },
   "bin": "Html2Pdf.exe",

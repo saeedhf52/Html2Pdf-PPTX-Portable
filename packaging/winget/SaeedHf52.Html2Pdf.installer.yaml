@@ -7,6 +7,6 @@ Commands:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/download/v1.1.0/Html2Pdf.exe
-    InstallerSha256: 9847288886549C21508EADFB3D6563155B0A22B94703C2010C8682D0BFD3A2A7
+    InstallerSha256: 8BDDB102DC316C695AAD0656A4E17945FD7DDFD8F95DEA008BB0EA08025ECD50
 ManifestType: installer
 ManifestVersion: 1.6.0
