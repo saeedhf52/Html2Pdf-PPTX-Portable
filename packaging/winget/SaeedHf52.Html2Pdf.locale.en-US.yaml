@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 PackageIdentifier: SaeedHf52.Html2Pdf
-PackageVersion: 1.1.0
+PackageVersion: 1.2.0
 PackageLocale: en-US
 Publisher: SaeedHf52
 PublisherUrl: https://github.com/saeedhf52
@@ -9,18 +9,22 @@ PackageName: Html2Pdf & PPTX Portable
 PackageUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable
 License: MIT
 LicenseUrl: https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/blob/main/LICENSE
-ShortDescription: Lightweight Windows HTML-to-PDF and PowerPoint (.pptx) converter powered by Chrome/Edge CDP.
+ShortDescription: Local HTML Rendering & Export Engine for Vector PDF and Editable/Hybrid PowerPoint (.pptx).
 Description: >-
-  Convert interactive HTML slide decks and continuous articles into pixel-accurate Vector PDF,
-  2x Screenshot PDF, Exact 1:1 PowerPoint (.pptx), and Editable PowerPoint (.pptx) files using
-  your pre-installed Google Chrome or Microsoft Edge over CDP. Supports English, Persian, and Arabic (RTL/LTR).
+  Local HTML Rendering & Export Engine powered by pre-installed Google Chrome or Microsoft Edge over CDP.
+  Exports Vector PDF, 2x Screenshot PDF, Exact 1:1 PowerPoint, Editable PowerPoint, and flagship Hybrid
+  PowerPoint (.pptx) with native RTL/BiDi support, DrawingML tables, svgBlip vectors, preflight overflow
+  checks, fidelity audit reports, strict offline mode, corporate .pptx templates, and a local stdio MCP server.
 Tags:
   - html-to-pdf
   - html-to-pptx
+  - hybrid-pptx
   - powerpoint
   - pdf
   - slides
   - cdp
   - rtl
+  - preflight
+  - mcp
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

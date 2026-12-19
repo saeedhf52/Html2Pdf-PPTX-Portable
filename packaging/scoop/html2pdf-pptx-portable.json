@@ -1,12 +1,12 @@
 {
-  "version": "1.1.0",
-  "description": "Lightweight portable Windows HTML-to-PDF and PowerPoint (.pptx) converter powered by Chrome/Edge CDP.",
+  "version": "1.2.0",
+  "description": "Local HTML Rendering & Export Engine for AI documents and presentations — Vector PDF, Exact/Editable/Hybrid PowerPoint (.pptx), Preflight, Fidelity Audit, Strict Offline Mode & MCP Server.",
   "homepage": "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/download/v1.1.0/Html2Pdf.exe",
-      "hash": "8bddb102dc316c695aad0656a4e17945fd7ddfd8f95dea008bb0ea08025ecd50"
+      "url": "https://github.com/saeedhf52/Html2Pdf-PPTX-Portable/releases/download/v1.2.0/Html2Pdf.exe",
+      "hash": "517d6b05273accbae90f6591dab2091440d948f56ecf2cc64edadcf8be5872b7"
     }
   },
   "bin": "Html2Pdf.exe",
