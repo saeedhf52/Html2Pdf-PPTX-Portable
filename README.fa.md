@@ -8,7 +8,7 @@
 
 **ابزار سبک، سریع و قابل حمل ویندوزی برای تبدیل فایل‌های HTML (ارائه‌های اسلایدی و مقالات) به PDF و PowerPoint (`.pptx`) با کیفیت بالا — بدون نیاز به دانلود مرورگر اضافه.**
 
-[🇬🇧 English README](README.md) · [🇸🇦 العربية (Arabic README)](README.ar.md)
+[🌐 صفحه معرفی پروژه (Landing Page)](https://saeedhf52.github.io/Html2Pdf-PPTX-Portable/?lang=fa) · [🇬🇧 English README](README.md) · [🇸🇦 العربية (Arabic README)](README.ar.md)
 
 </div>
 
